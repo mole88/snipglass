@@ -15,8 +15,14 @@ public enum AppState
 
 public sealed class AppController : IDisposable
 {
+    private readonly IOcrService _ocr;
     private CaptureSession? _session;
     private bool _disposed;
+
+    public AppController(IOcrService ocr)
+    {
+        _ocr = ocr;
+    }
 
     public AppState State { get; private set; } = AppState.Idle;
 
@@ -58,7 +64,7 @@ public sealed class AppController : IDisposable
             }
 
             SetState(AppState.Recognizing);
-            HandleRegion(session, region);
+            await HandleRegionAsync(session, region).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -75,10 +81,13 @@ public sealed class AppController : IDisposable
         }
     }
 
-    private void HandleRegion(CaptureSession session, CapturedRegion region)
+    private async Task HandleRegionAsync(CaptureSession session, CapturedRegion region)
     {
         var path = DebugFragmentSaver.Save(region, enabled: true);
         session.CloseOverlays();
+
+        var outcome = await _ocr.RecognizeAsync(region.Fragment, languageTag: null, CancellationToken.None)
+            .ConfigureAwait(true);
         SetState(AppState.Reviewing);
 
         if (path is not null)
@@ -87,8 +96,10 @@ public sealed class AppController : IDisposable
                 $"/select,\"{path}\"") { UseShellExecute = true });
         }
 
-        MessageBox.Show($"{region.Fragment.PixelWidth} × {region.Fragment.PixelHeight}\n{path}",
-            "TextSnap", MessageBoxButton.OK, MessageBoxImage.Information);
+        var body = outcome.IsError
+            ? outcome.ErrorMessage
+            : outcome.HasText ? outcome.Text : "Текст не найден";
+        MessageBox.Show(body ?? string.Empty, "TextSnap", MessageBoxButton.OK, MessageBoxImage.Information);
         EndScenario();
     }
 

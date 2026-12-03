@@ -50,7 +50,7 @@ public partial class App : Application
         _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, Hotkey.Default);
 
         _hotkeys = new HotkeyService();
-        _controller = new AppController();
+        _controller = new AppController(new WindowsOcrService());
         _hotkeys.HotkeyPressed += (_, _) => _controller.StartCapture();
         _tray.CaptureRequested += () => _controller.StartCapture(fromTrayMenu: true);
         if (!_hotkeys.TryRegister(Hotkey.Default))
