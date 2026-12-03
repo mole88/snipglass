@@ -9,20 +9,26 @@ public sealed class ThemeService
 {
     public void Apply(AppThemeMode mode)
     {
-        switch (mode)
+        var theme = mode switch
         {
-            case AppThemeMode.Light:
-                ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true);
-                break;
-            case AppThemeMode.Dark:
-                ApplicationThemeManager.Apply(ApplicationTheme.Dark, WindowBackdropType.Mica, true);
-                break;
-            default:
-                ApplicationThemeManager.ApplySystemTheme(true);
-                break;
+            AppThemeMode.Light => ApplicationTheme.Light,
+            AppThemeMode.Dark => ApplicationTheme.Dark,
+            _ => ApplicationThemeManager.GetSystemTheme() is SystemTheme.Dark or SystemTheme.Glow
+                ? ApplicationTheme.Dark
+                : ApplicationTheme.Light
+        };
+
+        ApplicationThemeManager.Apply(theme, WindowBackdropType.None, true);
+
+        // Re-apply to already open windows so their resources switch immediately (F7.7).
+        if (Application.Current is { } app)
+        {
+            foreach (Window window in app.Windows)
+            {
+                ApplicationThemeManager.Apply(window);
+            }
         }
     }
 
-    public bool IsDark =>
-        ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+    public bool IsDark => ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
 }

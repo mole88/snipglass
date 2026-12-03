@@ -4,6 +4,8 @@ using TextSnap.Models;
 using TextSnap.Resources;
 using TextSnap.Services;
 using TextSnap.Tray;
+using TextSnap.ViewModels;
+using TextSnap.Views;
 
 namespace TextSnap;
 
@@ -14,6 +16,9 @@ public partial class App : Application
     private HotkeyService? _hotkeys;
     private SettingsService? _settings;
     private AppController? _controller;
+    private AutostartService? _autostart;
+    private ThemeService? _theme;
+    private SettingsWindow? _settingsWindow;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -29,11 +34,7 @@ public partial class App : Application
             args.SetObserved();
         };
 
-        DispatcherUnhandledException += (_, args) =>
-        {
-            Log.Error("Dispatcher unhandled exception", args.Exception);
-            args.Handled = true;
-        };
+        DispatcherUnhandledException += HandleDispatcherException;
 
         _singleInstance = new SingleInstance();
         if (!_singleInstance.IsFirstInstance)
@@ -43,14 +44,22 @@ public partial class App : Application
             return;
         }
 
-        _singleInstance.ListenForActivation(() => Dispatcher.BeginInvoke(DispatcherPriority.Normal,
-            () => _tray?.ShowNotification("TextSnap", "Настройки")));
+        _singleInstance.ListenForActivation(() => Dispatcher.BeginInvoke(DispatcherPriority.Normal, OpenSettings));
 
         _settings = new SettingsService();
+        var isFirstRun = !_settings.Exists;
         _settings.Load();
+        _settings.SaveDefaultsIfMissing();
+
+        _theme = new ThemeService();
+        _theme.Apply(_settings.Settings.Theme);
+
+        _autostart = new AutostartService();
+        _autostart.RefreshIfEnabled();
 
         _tray = new TrayIconHost();
         _tray.ExitRequested += Shutdown;
+        _tray.SettingsRequested += OpenSettings;
 
         _hotkeys = new HotkeyService();
         _controller = new AppController(_tray, new WindowsOcrService(), _settings);
@@ -59,13 +68,16 @@ public partial class App : Application
         _tray.CaptureRequested += () => _controller.StartCapture(fromTrayMenu: true);
         _tray.LastResultRequested += () => _controller.ShowLastResult();
 
-        var hotkey = _settings.Settings.Hotkey is { Length: > 0 } stored && Hotkey.TryParse(stored) is { } parsed
-            ? parsed
-            : Hotkey.Default;
+        var hotkey = Hotkey.TryParse(_settings.Settings.Hotkey) ?? Hotkey.Default;
         _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, hotkey);
         if (!_hotkeys.TryRegister(hotkey))
         {
             _tray.ShowNotification(Strings.AppName, $"Сочетание {hotkey} занято другой программой.");
+        }
+
+        if (isFirstRun)
+        {
+            HandleFirstRun(hotkey);
         }
 
 #if DEBUG
@@ -74,6 +86,47 @@ public partial class App : Application
             Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _controller.StartCapture());
         }
 #endif
+    }
+
+    private void HandleDispatcherException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Error("Dispatcher unhandled exception", e.Exception);
+        e.Handled = true;
+    }
+
+    private void HandleFirstRun(Hotkey hotkey)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            _tray?.ShowNotification(Strings.AppName, Strings.FirstRunNotification(hotkey.ToString()));
+
+            if (!new WindowsOcrService().GetAvailableLanguages().Any())
+            {
+                OpenSettings();
+            }
+        });
+    }
+
+    private void OpenSettings()
+    {
+        if (_settings is null || _hotkeys is null || _theme is null || _autostart is null)
+        {
+            return;
+        }
+
+        if (_settingsWindow is { IsVisible: true } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
+        var viewModel = new SettingsViewModel(_settings, new WindowsOcrService(), _autostart);
+        var window = new SettingsWindow(viewModel, _hotkeys, _theme);
+        window.HotkeyRegistered += (_, hk) => _tray!.ToolTip = string.Format(Strings.TrayToolTipFormat, hk);
+        window.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow = window;
+        window.Show();
+        window.Activate();
     }
 
     protected override void OnExit(ExitEventArgs e)

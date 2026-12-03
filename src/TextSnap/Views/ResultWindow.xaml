@@ -12,7 +12,7 @@
                  ShowInTaskbar="False"
                  Topmost="True"
                  ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica"
+                 WindowBackdropType="None"
                  FontFamily="Segoe UI Variable Text, Segoe UI">
   <ui:FluentWindow.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -43,7 +43,7 @@
     </Style>
   </ui:FluentWindow.Resources>
 
-  <Grid>
+  <Grid Background="{DynamicResource ApplicationBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />

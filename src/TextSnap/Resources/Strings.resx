@@ -145,4 +145,67 @@
   <data name="Result_CopyFailed" xml:space="preserve">
     <value>Не удалось записать в буфер обмена, попробуйте ещё раз</value>
   </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Settings_Hotkey" xml:space="preserve">
+    <value>Горячая клавиша</value>
+  </data>
+  <data name="Settings_Reset" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="Settings_HotkeyBusy" xml:space="preserve">
+    <value>Сочетание занято другой программой</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Язык распознавания</value>
+  </data>
+  <data name="Settings_AutoLanguage" xml:space="preserve">
+    <value>Авто (язык ОС)</value>
+  </data>
+  <data name="Settings_AddLanguage" xml:space="preserve">
+    <value>Как добавить язык?</value>
+  </data>
+  <data name="Settings_AddLanguageHint" xml:space="preserve">
+    <value>Параметры → Время и язык → Язык и регион → добавить язык. Или PowerShell от администратора: Add-WindowsCapability -Online -Name "Language.OCR~~~ru-RU~0.0.1.0"</value>
+  </data>
+  <data name="Settings_AfterRecognition" xml:space="preserve">
+    <value>После распознавания</value>
+  </data>
+  <data name="Settings_ShowResultWindow" xml:space="preserve">
+    <value>Показывать окно редактирования</value>
+  </data>
+  <data name="Settings_MergeLines" xml:space="preserve">
+    <value>Объединять строки по умолчанию</value>
+  </data>
+  <data name="Settings_EnterCopies" xml:space="preserve">
+    <value>Enter копирует (Shift+Enter — новая строка)</value>
+  </data>
+  <data name="Settings_System" xml:space="preserve">
+    <value>Система</value>
+  </data>
+  <data name="Settings_Autostart" xml:space="preserve">
+    <value>Запускать при входе в Windows</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>Системная</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Settings_Footer" xml:space="preserve">
+    <value>TextSnap 1.0 · Распознавание выполняется локально, данные никуда не отправляются</value>
+  </data>
+  <data name="Settings_NoLanguages" xml:space="preserve">
+    <value>Не установлен ни один язык распознавания. Добавьте язык в параметрах Windows.</value>
+  </data>
+  <data name="FirstRun_Notification" xml:space="preserve">
+    <value>TextSnap работает в трее. Нажмите {0}, чтобы распознать текст с экрана</value>
+  </data>
 </root>

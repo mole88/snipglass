@@ -38,4 +38,27 @@ public static class Strings
     public static string CharsWordOne => Get("Result_CharsWordOne");
     public static string CharsWordFew => Get("Result_CharsWordFew");
     public static string CharsWordMany => Get("Result_CharsWordMany");
+
+    public static string Settings_Title => Get("Settings_Title");
+    public static string Settings_Hotkey => Get("Settings_Hotkey");
+    public static string Settings_Reset => Get("Settings_Reset");
+    public static string Settings_HotkeyBusy => Get("Settings_HotkeyBusy");
+    public static string Settings_Language => Get("Settings_Language");
+    public static string Settings_AutoLanguage => Get("Settings_AutoLanguage");
+    public static string Settings_AddLanguage => Get("Settings_AddLanguage");
+    public static string Settings_AddLanguageHint => Get("Settings_AddLanguageHint");
+    public static string Settings_AfterRecognition => Get("Settings_AfterRecognition");
+    public static string Settings_ShowResultWindow => Get("Settings_ShowResultWindow");
+    public static string Settings_MergeLines => Get("Settings_MergeLines");
+    public static string Settings_EnterCopies => Get("Settings_EnterCopies");
+    public static string Settings_System => Get("Settings_System");
+    public static string Settings_Autostart => Get("Settings_Autostart");
+    public static string Settings_Theme => Get("Settings_Theme");
+    public static string Settings_ThemeSystem => Get("Settings_ThemeSystem");
+    public static string Settings_ThemeLight => Get("Settings_ThemeLight");
+    public static string Settings_ThemeDark => Get("Settings_ThemeDark");
+    public static string Settings_Footer => Get("Settings_Footer");
+    public static string Settings_NoLanguages => Get("Settings_NoLanguages");
+    public static string FirstRunNotification(string hotkey) =>
+        string.Format(Get("FirstRun_Notification"), hotkey);
 }

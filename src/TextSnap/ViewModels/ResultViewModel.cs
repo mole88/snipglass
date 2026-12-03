@@ -24,19 +24,7 @@ public partial class ResultViewModel : ObservableObject
     private bool _mergeLines;
 
     [ObservableProperty]
-    private bool _isBusy;
-
-    [ObservableProperty]
-    private string _statusText = string.Empty;
-
-    [ObservableProperty]
     private string _errorMessage = string.Empty;
-
-    [ObservableProperty]
-    private string _languageTag = string.Empty;
-
-    [ObservableProperty]
-    private bool _isCopied;
 
     [ObservableProperty]
     private bool _enterCopies = true;
@@ -46,8 +34,6 @@ public partial class ResultViewModel : ObservableObject
     public BitmapSource? Fragment { get; set; }
 
     public string? SelectedLanguageTag { get; set; }
-
-    public string LanguageDisplay { get; set; } = string.Empty;
 
     public bool HasText => State == ResultState.Text;
 

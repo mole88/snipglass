@@ -40,9 +40,6 @@ public sealed class AppController : IDisposable
 
     public AppState State { get; private set; } = AppState.Idle;
 
-    public event EventHandler<AppState>? StateChanged;
-    public event EventHandler<string?>? DefaultLanguageChanged;
-
     public void StartCapture(bool fromTrayMenu = false)
     {
         switch (State)
@@ -112,8 +109,7 @@ public sealed class AppController : IDisposable
         {
             MergeLines = settings.MergeLinesDefault,
             EnterCopies = settings.EnterCopies,
-            SelectedLanguageTag = languageTag,
-            LanguageDisplay = languageTag ?? "Авто (язык ОС)"
+            SelectedLanguageTag = languageTag
         };
 
         if (settings.ShowResultWindow)
@@ -195,7 +191,6 @@ public sealed class AppController : IDisposable
         if (!string.Equals(_settings.Settings.OcrLanguage, languageTag, StringComparison.OrdinalIgnoreCase))
         {
             _settings.Update(s => s.OcrLanguage = languageTag);
-            DefaultLanguageChanged?.Invoke(this, languageTag);
         }
     }
 
@@ -357,13 +352,7 @@ public sealed class AppController : IDisposable
 
     private void SetState(AppState state)
     {
-        if (State == state)
-        {
-            return;
-        }
-
         State = state;
-        StateChanged?.Invoke(this, state);
     }
 
     public void Dispose()

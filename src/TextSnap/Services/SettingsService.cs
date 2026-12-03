@@ -22,8 +22,6 @@ public sealed class SettingsService
 
     public bool Exists => File.Exists(_path);
 
-    public event EventHandler? Changed;
-
     public void Load()
     {
         try
@@ -48,7 +46,14 @@ public sealed class SettingsService
     {
         mutate(Settings);
         Save();
-        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SaveDefaultsIfMissing()
+    {
+        if (!File.Exists(_path))
+        {
+            Save();
+        }
     }
 
     private void Save()
