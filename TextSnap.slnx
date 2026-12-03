@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TextSnap/TextSnap.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TextSnap.Tests/TextSnap.Tests.csproj" />
+  </Folder>
+</Solution>

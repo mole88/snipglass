@@ -1,0 +1,54 @@
+﻿using System.Windows;
+using System.Windows.Threading;
+using TextSnap.Services;
+using TextSnap.Tray;
+
+namespace TextSnap;
+
+public partial class App : Application
+{
+    private SingleInstance? _singleInstance;
+    private TrayIconHost? _tray;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Log.Error("AppDomain unhandled exception", args.ExceptionObject as Exception);
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error("Unobserved task exception", args.Exception);
+            args.SetObserved();
+        };
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Log.Error("Dispatcher unhandled exception", args.Exception);
+            args.Handled = true;
+        };
+
+        _singleInstance = new SingleInstance();
+        if (!_singleInstance.IsFirstInstance)
+        {
+            _singleInstance.SignalFirstInstance();
+            Shutdown();
+            return;
+        }
+
+        _singleInstance.ListenForActivation(() => Dispatcher.BeginInvoke(DispatcherPriority.Normal,
+            () => _tray?.ShowNotification("TextSnap", "Настройки")));
+
+        _tray = new TrayIconHost();
+        _tray.ExitRequested += Shutdown;
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+}
