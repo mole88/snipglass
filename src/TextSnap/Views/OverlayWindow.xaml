@@ -1,0 +1,65 @@
+<Window x:Class="TextSnap.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        Background="Black"
+        Cursor="Cross"
+        Focusable="True">
+  <Grid x:Name="RootGrid" ClipToBounds="True" Background="Transparent">
+    <Image x:Name="SnapshotImage"
+           Stretch="Fill"
+           RenderOptions.BitmapScalingMode="NearestNeighbor"
+           IsHitTestVisible="False" />
+
+    <Canvas x:Name="DimLayer" IsHitTestVisible="False">
+      <Rectangle x:Name="DimTop" Fill="#73000000" />
+      <Rectangle x:Name="DimBottom" Fill="#73000000" />
+      <Rectangle x:Name="DimLeft" Fill="#73000000" />
+      <Rectangle x:Name="DimRight" Fill="#73000000" />
+    </Canvas>
+
+    <Canvas x:Name="SelectionLayer" IsHitTestVisible="False">
+      <Rectangle x:Name="SelectionOutlineOuter"
+                 Visibility="Collapsed"
+                 StrokeThickness="1"
+                 Stroke="#59000000" />
+      <Rectangle x:Name="SelectionOutline"
+                 Visibility="Collapsed"
+                 StrokeThickness="1"
+                 Stroke="White" />
+    </Canvas>
+
+    <Border x:Name="SizeBadge"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Background="#D9000000"
+            CornerRadius="4"
+            Padding="8,2"
+            Visibility="Collapsed"
+            IsHitTestVisible="False">
+      <TextBlock x:Name="SizeBadgeText"
+                 Foreground="White"
+                 FontFamily="Segoe UI"
+                 FontSize="12" />
+    </Border>
+
+    <Border x:Name="HintBorder"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,24,0,0"
+            Background="#CC1F1F1F"
+            CornerRadius="4"
+            Padding="12,8"
+            IsHitTestVisible="False">
+      <TextBlock x:Name="HintText"
+                 Foreground="White"
+                 FontFamily="Segoe UI"
+                 FontSize="14" />
+    </Border>
+  </Grid>
+</Window>

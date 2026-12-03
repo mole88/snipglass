@@ -15,4 +15,8 @@ internal static class Strings
     public static string MenuCapture => Get("Menu_Capture");
     public static string MenuLastResult => Get("Menu_LastResult");
     public static string MenuSettings => Get("Menu_Settings");
+    public static string OverlayHint => Get("Overlay_Hint");
+    public static string CaptureErrorTitle => Get("Capture_ErrorTitle");
+    public static string CaptureDebugSaved => Get("Capture_DebugSaved");
+    public static string CaptureDebugFolder => Get("Capture_DebugFolder");
 }

@@ -76,4 +76,16 @@
   <data name="Menu_Settings" xml:space="preserve">
     <value>Настройки…</value>
   </data>
+  <data name="Overlay_Hint" xml:space="preserve">
+    <value>Выделите область с текстом · Esc — отмена</value>
+  </data>
+  <data name="Capture_ErrorTitle" xml:space="preserve">
+    <value>Ошибка захвата</value>
+  </data>
+  <data name="Capture_DebugSaved" xml:space="preserve">
+    <value>Фрагмент сохранён: {0}</value>
+  </data>
+  <data name="Capture_DebugFolder" xml:space="preserve">
+    <value>%TEMP%\TextSnap</value>
+  </data>
 </root>

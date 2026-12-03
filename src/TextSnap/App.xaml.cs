@@ -12,6 +12,7 @@ public partial class App : Application
     private SingleInstance? _singleInstance;
     private TrayIconHost? _tray;
     private HotkeyService? _hotkeys;
+    private AppController? _controller;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -49,15 +50,25 @@ public partial class App : Application
         _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, Hotkey.Default);
 
         _hotkeys = new HotkeyService();
-        _hotkeys.HotkeyPressed += (_, _) => _tray.ShowNotification("TextSnap", "Hotkey pressed");
+        _controller = new AppController();
+        _hotkeys.HotkeyPressed += (_, _) => _controller.StartCapture();
+        _tray.CaptureRequested += () => _controller.StartCapture(fromTrayMenu: true);
         if (!_hotkeys.TryRegister(Hotkey.Default))
         {
             _tray.ShowNotification(Strings.AppName, $"Сочетание {Hotkey.Default} занято другой программой.");
         }
+
+#if DEBUG
+        if (e.Args.Contains("--capture"))
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _controller.StartCapture());
+        }
+#endif
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _controller?.Dispose();
         _hotkeys?.Dispose();
         _tray?.Dispose();
         _singleInstance?.Dispose();
