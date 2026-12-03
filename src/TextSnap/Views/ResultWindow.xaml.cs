@@ -73,11 +73,17 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         FocusEditorToEnd();
         if (SystemParameters.ClientAreaAnimation)
         {
-            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
             BeginAnimation(OpacityProperty, fade);
+
+            if (Content is FrameworkElement root)
+            {
+                var offset = new TranslateTransform(0, 6);
+                root.RenderTransform = offset;
+                offset.BeginAnimation(TranslateTransform.YProperty,
+                    new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+            }
         }
         else
         {

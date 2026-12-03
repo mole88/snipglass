@@ -23,7 +23,7 @@ public sealed class TrayIconHost : IDisposable
         _icon.TrayLeftMouseUp += (_, _) => CaptureRequested?.Invoke();
         _icon.TrayContextMenuOpen += (_, _) => RebuildMenu();
         _icon.Icon = _currentIcon = TrayIconFactory.Create(TrayIconFactory.IsLightTaskbar());
-        _icon.ForceCreate();
+        _icon.ForceCreate(enablesEfficiencyMode: false);
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
     }
 

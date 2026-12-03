@@ -75,6 +75,8 @@ public partial class App : Application
             _tray.ShowNotification(Strings.AppName, $"Сочетание {hotkey} занято другой программой.");
         }
 
+        PowerThrottling.EnableEfficiency();
+
         if (isFirstRun)
         {
             HandleFirstRun(hotkey);

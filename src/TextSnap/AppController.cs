@@ -347,11 +347,24 @@ public sealed class AppController : IDisposable
         _session?.Dispose();
         _session = null;
         _lastRegion = null;
+        // 4K snapshots are tens of MB; compact the LOH right after a scenario completes.
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode =
+            System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect();
         SetState(AppState.Idle);
     }
 
     private void SetState(AppState state)
     {
+        if (State == AppState.Idle && state != AppState.Idle)
+        {
+            PowerThrottling.DisableEfficiency();
+        }
+        else if (state == AppState.Idle && State != AppState.Idle)
+        {
+            PowerThrottling.EnableEfficiency();
+        }
+
         State = state;
     }
 

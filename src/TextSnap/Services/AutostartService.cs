@@ -1,5 +1,5 @@
+using System.IO;
 using Microsoft.Win32;
-using TextSnap.Services;
 
 namespace TextSnap.Services;
 
@@ -60,5 +60,5 @@ public sealed class AutostartService
     }
 
     private static string ExecutablePath =>
-        Environment.ProcessPath ?? System.Reflection.Assembly.GetExecutingAssembly().Location;
+        Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "TextSnap.exe");
 }
