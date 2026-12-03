@@ -1,0 +1,171 @@
+<ui:FluentWindow x:Class="TextSnap.Views.ResultWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:res="clr-namespace:TextSnap.Resources"
+                 Title="TextSnap"
+                 Width="400"
+                 SizeToContent="Height"
+                 WindowStartupLocation="Manual"
+                 WindowStyle="None"
+                 ResizeMode="NoResize"
+                 ShowInTaskbar="False"
+                 Topmost="True"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 FontFamily="Segoe UI Variable Text, Segoe UI">
+  <ui:FluentWindow.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+    <Style x:Key="IconButton" TargetType="Button">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </ui:FluentWindow.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ProgressBar Grid.Row="0"
+                 Height="2"
+                 BorderThickness="0"
+                 IsIndeterminate="{Binding IsLoading}"
+                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+
+    <Grid Grid.Row="1" Margin="12,8,8,4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <TextBlock Grid.Column="0"
+                 Text="{x:Static res:Strings.Result_Title}"
+                 VerticalAlignment="Center"
+                 FontSize="14"
+                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+      <ComboBox x:Name="LanguageCombo"
+                Grid.Column="1"
+                MinWidth="72"
+                Margin="0,0,4,0"
+                VerticalAlignment="Center"
+                SelectionChanged="OnLanguageChanged" />
+
+      <Button x:Name="MergeButton"
+              Grid.Column="2"
+              Style="{StaticResource IconButton}"
+              Content="¶"
+              FontFamily="Segoe UI"
+              Click="OnMergeToggled"
+              ToolTip="{x:Static res:Strings.Result_MergeLines}"
+              AutomationProperties.Name="{x:Static res:Strings.Result_MergeLines}" />
+
+      <Button x:Name="CloseButton"
+              Grid.Column="3"
+              Style="{StaticResource IconButton}"
+              Content="&#xE8BB;"
+              Click="OnCloseClicked"
+              ToolTip="{x:Static res:Strings.Result_Close}"
+              AutomationProperties.Name="{x:Static res:Strings.Result_Close}" />
+    </Grid>
+
+    <Grid Grid.Row="2">
+      <TextBox x:Name="TextEditor"
+               Margin="12,4,12,8"
+               MinHeight="56"
+               Text="{Binding Text, UpdateSourceTrigger=PropertyChanged, Delay=30}"
+               FontSize="14"
+               BorderThickness="0"
+               Background="Transparent"
+               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+               VerticalScrollBarVisibility="Auto"
+               TextWrapping="Wrap"
+               AcceptsReturn="True"
+               PreviewKeyDown="OnEditorPreviewKeyDown"
+               Visibility="{Binding HasText, Converter={StaticResource BoolToVis}}" />
+
+      <TextBlock Margin="16,8"
+                 Text="{x:Static res:Strings.Result_Recognizing}"
+                 FontSize="14"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+
+      <StackPanel Margin="16,8,16,16"
+                  Visibility="{Binding IsNotFound, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{x:Static res:Strings.Result_NotFound}" FontSize="14" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <TextBlock Margin="0,4,0,8"
+                   Text="{x:Static res:Strings.Result_NotFoundHint}"
+                   FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <ui:Button Content="{x:Static res:Strings.Result_CaptureAgain}"
+                   HorizontalAlignment="Left"
+                   Click="OnCaptureAgainClicked" />
+      </StackPanel>
+
+      <StackPanel Margin="16,8,16,16"
+                  Visibility="{Binding IsError, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{Binding ErrorMessage}" FontSize="14" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <ui:Button Margin="0,8,0,0"
+                   Content="{x:Static res:Strings.Result_OpenLanguageSettings}"
+                   HorizontalAlignment="Left"
+                   Click="OnOpenLanguageSettingsClicked" />
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="3" Margin="16,0,12,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <TextBlock Grid.Column="0"
+                 x:Name="StatusText"
+                 VerticalAlignment="Center"
+                 FontSize="12"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+      <ui:Button Grid.Column="1"
+                 x:Name="CopyButton"
+                 Click="OnCopyClicked"
+                 FontSize="14"
+                 VerticalAlignment="Center"
+                 ToolTip="{x:Static res:Strings.Result_Copy}"
+                 AutomationProperties.Name="{x:Static res:Strings.Result_Copy}"
+                 Visibility="{Binding HasText, Converter={StaticResource BoolToVis}}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="CopyLabel" Text="{x:Static res:Strings.Result_Copy}" />
+          <TextBlock x:Name="CopyHint" Margin="6,0,0,0" Opacity="0.7" Text="⏎" />
+        </StackPanel>
+      </ui:Button>
+    </Grid>
+  </Grid>
+</ui:FluentWindow>

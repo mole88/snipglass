@@ -32,6 +32,8 @@ public sealed class TrayIconHost : IDisposable
     public event Action? SettingsRequested;
     public event Action? ExitRequested;
 
+    public bool LastResultAvailable { get; set; }
+
     public string ToolTip
     {
         set => _icon.ToolTipText = value;
@@ -61,12 +63,12 @@ public sealed class TrayIconHost : IDisposable
     private void RebuildMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(CreateItem(Strings.MenuCapture, CaptureRequested));
-        menu.Items.Add(CreateItem(Strings.MenuLastResult, LastResultRequested, enabled: false));
+        menu.Items.Add(CreateItem(Strings.Menu_Capture, CaptureRequested));
+        menu.Items.Add(CreateItem(Strings.Menu_LastResult, LastResultRequested, enabled: LastResultAvailable));
         menu.Items.Add(new Separator());
-        menu.Items.Add(CreateItem(Strings.MenuSettings, SettingsRequested));
+        menu.Items.Add(CreateItem(Strings.Menu_Settings, SettingsRequested));
         menu.Items.Add(new Separator());
-        menu.Items.Add(CreateItem(Strings.MenuExit, ExitRequested));
+        menu.Items.Add(CreateItem(Strings.Menu_Exit, ExitRequested));
         _icon.ContextMenu = menu;
     }
 

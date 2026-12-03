@@ -88,4 +88,61 @@
   <data name="Capture_DebugFolder" xml:space="preserve">
     <value>%TEMP%\TextSnap</value>
   </data>
+  <data name="Result_Title" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="Result_Recognizing" xml:space="preserve">
+    <value>Распознаю…</value>
+  </data>
+  <data name="Result_NotFound" xml:space="preserve">
+    <value>Текст не найден</value>
+  </data>
+  <data name="Result_NotFoundHint" xml:space="preserve">
+    <value>Попробуйте выделить крупнее или смените язык</value>
+  </data>
+  <data name="Result_CaptureAgain" xml:space="preserve">
+    <value>Выделить снова</value>
+  </data>
+  <data name="Result_Copy" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="Result_Copied" xml:space="preserve">
+    <value>✓ Скопировано</value>
+  </data>
+  <data name="Result_Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="Result_MergeLines" xml:space="preserve">
+    <value>Объединить строки</value>
+  </data>
+  <data name="Result_Language" xml:space="preserve">
+    <value>Язык распознавания</value>
+  </data>
+  <data name="Result_StatusFormat" xml:space="preserve">
+    <value>{0} {1} · {2} {3}</value>
+  </data>
+  <data name="Result_LinesWordOne" xml:space="preserve">
+    <value>строка</value>
+  </data>
+  <data name="Result_LinesWordFew" xml:space="preserve">
+    <value>строки</value>
+  </data>
+  <data name="Result_LinesWordMany" xml:space="preserve">
+    <value>строк</value>
+  </data>
+  <data name="Result_CharsWordOne" xml:space="preserve">
+    <value>символ</value>
+  </data>
+  <data name="Result_CharsWordFew" xml:space="preserve">
+    <value>символа</value>
+  </data>
+  <data name="Result_CharsWordMany" xml:space="preserve">
+    <value>символов</value>
+  </data>
+  <data name="Result_OpenLanguageSettings" xml:space="preserve">
+    <value>Открыть параметры языка</value>
+  </data>
+  <data name="Result_CopyFailed" xml:space="preserve">
+    <value>Не удалось записать в буфер обмена, попробуйте ещё раз</value>
+  </data>
 </root>

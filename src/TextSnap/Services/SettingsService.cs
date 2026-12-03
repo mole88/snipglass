@@ -1,0 +1,68 @@
+using System.IO;
+using System.Text.Json;
+using TextSnap.Models;
+
+namespace TextSnap.Services;
+
+public sealed class SettingsService
+{
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    private readonly string _directory;
+    private readonly string _path;
+
+    public SettingsService()
+    {
+        _directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TextSnap");
+        _path = Path.Combine(_directory, "settings.json");
+    }
+
+    public AppSettings Settings { get; private set; } = new();
+
+    public bool Exists => File.Exists(_path);
+
+    public event EventHandler? Changed;
+
+    public void Load()
+    {
+        try
+        {
+            if (!File.Exists(_path))
+            {
+                Settings = new AppSettings();
+                return;
+            }
+
+            var json = File.ReadAllText(_path);
+            Settings = JsonSerializer.Deserialize<AppSettings>(json, Options) ?? new AppSettings();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to load settings", ex);
+            Settings = new AppSettings();
+        }
+    }
+
+    public void Update(Action<AppSettings> mutate)
+    {
+        mutate(Settings);
+        Save();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            var temp = _path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(Settings, Options));
+            File.Move(temp, _path, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to save settings", ex);
+        }
+    }
+}

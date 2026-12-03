@@ -12,6 +12,7 @@ public partial class App : Application
     private SingleInstance? _singleInstance;
     private TrayIconHost? _tray;
     private HotkeyService? _hotkeys;
+    private SettingsService? _settings;
     private AppController? _controller;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -45,17 +46,26 @@ public partial class App : Application
         _singleInstance.ListenForActivation(() => Dispatcher.BeginInvoke(DispatcherPriority.Normal,
             () => _tray?.ShowNotification("TextSnap", "Настройки")));
 
+        _settings = new SettingsService();
+        _settings.Load();
+
         _tray = new TrayIconHost();
         _tray.ExitRequested += Shutdown;
-        _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, Hotkey.Default);
 
         _hotkeys = new HotkeyService();
-        _controller = new AppController(new WindowsOcrService());
+        _controller = new AppController(_tray, new WindowsOcrService(), _settings);
+
         _hotkeys.HotkeyPressed += (_, _) => _controller.StartCapture();
         _tray.CaptureRequested += () => _controller.StartCapture(fromTrayMenu: true);
-        if (!_hotkeys.TryRegister(Hotkey.Default))
+        _tray.LastResultRequested += () => _controller.ShowLastResult();
+
+        var hotkey = _settings.Settings.Hotkey is { Length: > 0 } stored && Hotkey.TryParse(stored) is { } parsed
+            ? parsed
+            : Hotkey.Default;
+        _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, hotkey);
+        if (!_hotkeys.TryRegister(hotkey))
         {
-            _tray.ShowNotification(Strings.AppName, $"Сочетание {Hotkey.Default} занято другой программой.");
+            _tray.ShowNotification(Strings.AppName, $"Сочетание {hotkey} занято другой программой.");
         }
 
 #if DEBUG
