@@ -15,7 +15,6 @@ namespace TextSnap.Views;
 public partial class OverlayWindow : Window
 {
     private const int MinSelectionSize = 6;
-    private const double BadgeOffset = 4;
 
     private readonly MonitorInfo _monitor;
     private readonly DispatcherTimer _hintTimer;
@@ -298,17 +297,12 @@ public partial class OverlayWindow : Window
         SizeBadge.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var badge = SizeBadge.DesiredSize;
 
-        var rectDip = ToDipRect(rect);
-        var left = rectDip.Right - badge.Width;
-        var top = rectDip.Bottom + BadgeOffset / DpiScaleY;
-        if (top + badge.Height > RootGrid.ActualHeight)
-        {
-            top = rectDip.Bottom - badge.Height - BadgeOffset / DpiScaleY;
-        }
-
-        left = Math.Max(0, Math.Min(left, RootGrid.ActualWidth - badge.Width));
-        top = Math.Max(0, Math.Min(top, RootGrid.ActualHeight - badge.Height));
-        SizeBadge.Margin = new Thickness(left, top, 0, 0);
+        var placement = BadgeLayout.Place(
+            ToDipRect(rect),
+            badge,
+            new Size(RootGrid.ActualWidth, RootGrid.ActualHeight));
+        Canvas.SetLeft(SizeBadge, placement.Left);
+        Canvas.SetTop(SizeBadge, placement.Top);
     }
 
     private void HideHint()

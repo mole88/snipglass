@@ -34,19 +34,18 @@
                  Stroke="White" />
     </Canvas>
 
-    <Border x:Name="SizeBadge"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Top"
-            Background="#D9000000"
-            CornerRadius="4"
-            Padding="8,2"
-            Visibility="Collapsed"
-            IsHitTestVisible="False">
-      <TextBlock x:Name="SizeBadgeText"
-                 Foreground="White"
-                 FontFamily="Segoe UI"
-                 FontSize="12" />
-    </Border>
+    <Canvas x:Name="BadgeLayer" IsHitTestVisible="False">
+      <Border x:Name="SizeBadge"
+              Background="#D9000000"
+              CornerRadius="4"
+              Padding="8,2"
+              Visibility="Collapsed">
+        <TextBlock x:Name="SizeBadgeText"
+                   Foreground="White"
+                   FontFamily="Segoe UI"
+                   FontSize="12" />
+      </Border>
+    </Canvas>
 
     <Border x:Name="HintBorder"
             HorizontalAlignment="Center"
