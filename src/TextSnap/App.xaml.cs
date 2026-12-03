@@ -1,5 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
+using TextSnap.Models;
+using TextSnap.Resources;
 using TextSnap.Services;
 using TextSnap.Tray;
 
@@ -9,6 +11,7 @@ public partial class App : Application
 {
     private SingleInstance? _singleInstance;
     private TrayIconHost? _tray;
+    private HotkeyService? _hotkeys;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -43,10 +46,19 @@ public partial class App : Application
 
         _tray = new TrayIconHost();
         _tray.ExitRequested += Shutdown;
+        _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, Hotkey.Default);
+
+        _hotkeys = new HotkeyService();
+        _hotkeys.HotkeyPressed += (_, _) => _tray.ShowNotification("TextSnap", "Hotkey pressed");
+        if (!_hotkeys.TryRegister(Hotkey.Default))
+        {
+            _tray.ShowNotification(Strings.AppName, $"Сочетание {Hotkey.Default} занято другой программой.");
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _hotkeys?.Dispose();
         _tray?.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);
