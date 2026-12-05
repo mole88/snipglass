@@ -1,6 +1,7 @@
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TextSnap.Models;
+using TextSnap.Resources;
 
 namespace TextSnap.ViewModels;
 
@@ -29,6 +30,9 @@ public partial class ResultViewModel : ObservableObject
     [ObservableProperty]
     private bool _enterCopies = true;
 
+    [ObservableProperty]
+    private bool _canChangeLanguage = true;
+
     public OcrOutcome? Outcome { get; set; }
 
     public BitmapSource? Fragment { get; set; }
@@ -43,6 +47,20 @@ public partial class ResultViewModel : ObservableObject
 
     public bool IsLoading => State == ResultState.Loading;
 
+    public string CopyShortcutHint => EnterCopies
+        ? Strings.Result_CopyShortcutEnter
+        : Strings.Result_CopyShortcutCtrlEnter;
+
+    public string CopyToolTip => $"{Strings.Result_Copy} · {CopyShortcutHint}";
+
+    public string MergeLinesToolTip => MergeLines
+        ? Strings.Result_MergeLinesActive
+        : Strings.Result_MergeLinesInactive;
+
+    public string LanguageToolTip => CanChangeLanguage
+        ? Strings.Result_Language
+        : Strings.Result_LanguageUnavailable;
+
     partial void OnStateChanged(ResultState value)
     {
         OnPropertyChanged(nameof(HasText));
@@ -50,4 +68,16 @@ public partial class ResultViewModel : ObservableObject
         OnPropertyChanged(nameof(IsError));
         OnPropertyChanged(nameof(IsLoading));
     }
+
+    partial void OnEnterCopiesChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CopyShortcutHint));
+        OnPropertyChanged(nameof(CopyToolTip));
+    }
+
+    partial void OnMergeLinesChanged(bool value) =>
+        OnPropertyChanged(nameof(MergeLinesToolTip));
+
+    partial void OnCanChangeLanguageChanged(bool value) =>
+        OnPropertyChanged(nameof(LanguageToolTip));
 }

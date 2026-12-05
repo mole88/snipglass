@@ -15,6 +15,7 @@ public partial class App : Application
     private TrayIconHost? _tray;
     private HotkeyService? _hotkeys;
     private SettingsService? _settings;
+    private LocalOcrService? _ocr;
     private AppController? _controller;
     private AutostartService? _autostart;
     private ThemeService? _theme;
@@ -52,6 +53,7 @@ public partial class App : Application
         _settings.SaveDefaultsIfMissing();
 
         _theme = new ThemeService();
+        GlassPalette.SetTransparency(_settings.Settings.GlassTransparency);
         _theme.Apply(_settings.Settings.Theme);
 
         _autostart = new AutostartService();
@@ -61,14 +63,18 @@ public partial class App : Application
         _tray.ExitRequested += Shutdown;
         _tray.SettingsRequested += OpenSettings;
 
+        _ocr = new LocalOcrService();
+        _ocr.StartBackgroundWarmup();
+
         _hotkeys = new HotkeyService();
-        _controller = new AppController(_tray, new WindowsOcrService(), _settings);
+        _controller = new AppController(_tray, _ocr, _settings);
 
         _hotkeys.HotkeyPressed += (_, _) => _controller.StartCapture();
         _tray.CaptureRequested += () => _controller.StartCapture(fromTrayMenu: true);
         _tray.LastResultRequested += () => _controller.ShowLastResult();
 
         var hotkey = Hotkey.TryParse(_settings.Settings.Hotkey) ?? Hotkey.Default;
+        _tray.HotkeyText = hotkey.ToString();
         _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, hotkey);
         if (!_hotkeys.TryRegister(hotkey))
         {
@@ -102,7 +108,7 @@ public partial class App : Application
         {
             _tray?.ShowNotification(Strings.AppName, Strings.FirstRunNotification(hotkey.ToString()));
 
-            if (!new WindowsOcrService().GetAvailableLanguages().Any())
+            if (_ocr is not null && !_ocr.GetAvailableLanguages().Any())
             {
                 OpenSettings();
             }
@@ -111,7 +117,7 @@ public partial class App : Application
 
     private void OpenSettings()
     {
-        if (_settings is null || _hotkeys is null || _theme is null || _autostart is null)
+        if (_settings is null || _hotkeys is null || _theme is null || _autostart is null || _ocr is null)
         {
             return;
         }
@@ -122,9 +128,16 @@ public partial class App : Application
             return;
         }
 
-        var viewModel = new SettingsViewModel(_settings, new WindowsOcrService(), _autostart);
+        var viewModel = new SettingsViewModel(_settings, _ocr, _autostart);
         var window = new SettingsWindow(viewModel, _hotkeys, _theme);
-        window.HotkeyRegistered += (_, hk) => _tray!.ToolTip = string.Format(Strings.TrayToolTipFormat, hk);
+        window.HotkeyRegistered += (_, hk) =>
+        {
+            if (_tray is not null)
+            {
+                _tray.HotkeyText = hk.ToString();
+                _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, hk);
+            }
+        };
         window.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow = window;
         window.Show();
@@ -134,7 +147,9 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _controller?.Dispose();
+        _ocr?.Dispose();
         _hotkeys?.Dispose();
+        _theme?.Dispose();
         _tray?.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);

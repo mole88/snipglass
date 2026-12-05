@@ -76,8 +76,8 @@
   <data name="Menu_Settings" xml:space="preserve">
     <value>Настройки…</value>
   </data>
-  <data name="Overlay_Hint" xml:space="preserve">
-    <value>Выделите область с текстом · Esc — отмена</value>
+  <data name="Overlay_HintAction" xml:space="preserve">
+    <value>Выделите область с текстом</value>
   </data>
   <data name="Capture_ErrorTitle" xml:space="preserve">
     <value>Ошибка захвата</value>
@@ -97,9 +97,6 @@
   <data name="Result_NotFound" xml:space="preserve">
     <value>Текст не найден</value>
   </data>
-  <data name="Result_NotFoundHint" xml:space="preserve">
-    <value>Попробуйте выделить крупнее или смените язык</value>
-  </data>
   <data name="Result_CaptureAgain" xml:space="preserve">
     <value>Выделить снова</value>
   </data>
@@ -107,7 +104,7 @@
     <value>Копировать</value>
   </data>
   <data name="Result_Copied" xml:space="preserve">
-    <value>✓ Скопировано</value>
+    <value>Скопировано</value>
   </data>
   <data name="Result_Close" xml:space="preserve">
     <value>Закрыть</value>
@@ -117,9 +114,6 @@
   </data>
   <data name="Result_Language" xml:space="preserve">
     <value>Язык распознавания</value>
-  </data>
-  <data name="Result_StatusFormat" xml:space="preserve">
-    <value>{0} {1} · {2} {3}</value>
   </data>
   <data name="Result_LinesWordOne" xml:space="preserve">
     <value>строка</value>
@@ -140,10 +134,25 @@
     <value>символов</value>
   </data>
   <data name="Result_OpenLanguageSettings" xml:space="preserve">
-    <value>Открыть параметры языка</value>
+    <value>Параметры языка</value>
   </data>
   <data name="Result_CopyFailed" xml:space="preserve">
     <value>Не удалось записать в буфер обмена, попробуйте ещё раз</value>
+  </data>
+  <data name="Result_CopyShortcutEnter" xml:space="preserve">
+    <value>⏎</value>
+  </data>
+  <data name="Result_CopyShortcutCtrlEnter" xml:space="preserve">
+    <value>Ctrl+⏎</value>
+  </data>
+  <data name="Result_MergeLinesActive" xml:space="preserve">
+    <value>Объединение строк: включено</value>
+  </data>
+  <data name="Result_MergeLinesInactive" xml:space="preserve">
+    <value>Объединение строк: выключено</value>
+  </data>
+  <data name="Result_LanguageUnavailable" xml:space="preserve">
+    <value>Смена языка доступна только сразу после захвата</value>
   </data>
   <data name="Settings_Title" xml:space="preserve">
     <value>Настройки</value>
@@ -161,37 +170,37 @@
     <value>Язык распознавания</value>
   </data>
   <data name="Settings_AutoLanguage" xml:space="preserve">
-    <value>Авто (язык ОС)</value>
+    <value>Авто</value>
+  </data>
+  <data name="Settings_AutoLanguageFull" xml:space="preserve">
+    <value>Авто (Русский + English)</value>
+  </data>
+  <data name="Ocr_LangRuEn" xml:space="preserve">
+    <value>Русский + English</value>
+  </data>
+  <data name="Ocr_LangEn" xml:space="preserve">
+    <value>English</value>
   </data>
   <data name="Settings_AddLanguage" xml:space="preserve">
-    <value>Как добавить язык?</value>
-  </data>
-  <data name="Settings_AddLanguageHint" xml:space="preserve">
-    <value>Параметры → Время и язык → Язык и регион → добавить язык. Или PowerShell от администратора: Add-WindowsCapability -Online -Name "Language.OCR~~~ru-RU~0.0.1.0"</value>
-  </data>
-  <data name="Settings_AfterRecognition" xml:space="preserve">
-    <value>После распознавания</value>
+    <value>Добавить язык</value>
   </data>
   <data name="Settings_ShowResultWindow" xml:space="preserve">
-    <value>Показывать окно редактирования</value>
+    <value>Показывать окно с текстом</value>
   </data>
   <data name="Settings_MergeLines" xml:space="preserve">
-    <value>Объединять строки по умолчанию</value>
+    <value>Объединять строки</value>
   </data>
   <data name="Settings_EnterCopies" xml:space="preserve">
-    <value>Enter копирует (Shift+Enter — новая строка)</value>
-  </data>
-  <data name="Settings_System" xml:space="preserve">
-    <value>Система</value>
+    <value>Копировать по Enter</value>
   </data>
   <data name="Settings_Autostart" xml:space="preserve">
-    <value>Запускать при входе в Windows</value>
+    <value>Запускать вместе с Windows</value>
   </data>
   <data name="Settings_Theme" xml:space="preserve">
     <value>Тема</value>
   </data>
   <data name="Settings_ThemeSystem" xml:space="preserve">
-    <value>Системная</value>
+    <value>Авто</value>
   </data>
   <data name="Settings_ThemeLight" xml:space="preserve">
     <value>Светлая</value>
@@ -199,13 +208,25 @@
   <data name="Settings_ThemeDark" xml:space="preserve">
     <value>Тёмная</value>
   </data>
-  <data name="Settings_Footer" xml:space="preserve">
-    <value>TextSnap 1.0 · Распознавание выполняется локально, данные никуда не отправляются</value>
-  </data>
   <data name="Settings_NoLanguages" xml:space="preserve">
-    <value>Не установлен ни один язык распознавания. Добавьте язык в параметрах Windows.</value>
+    <value>Нет языков распознавания</value>
   </data>
   <data name="FirstRun_Notification" xml:space="preserve">
     <value>TextSnap работает в трее. Нажмите {0}, чтобы распознать текст с экрана</value>
+  </data>
+  <data name="Hotkey_Prompt" xml:space="preserve">
+    <value>Нажмите сочетание…</value>
+  </data>
+  <data name="Hotkey_NeedModifier" xml:space="preserve">
+    <value>Добавьте Ctrl, Alt, Shift или Win</value>
+  </data>
+  <data name="Hotkey_Invalid" xml:space="preserve">
+    <value>Недопустимое сочетание</value>
+  </data>
+  <data name="Hotkey_Busy" xml:space="preserve">
+    <value>Занято</value>
+  </data>
+  <data name="Settings_Transparency" xml:space="preserve">
+    <value>Прозрачность</value>
   </data>
 </root>

@@ -8,6 +8,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ui:ThemesDictionary />
         <ui:ControlsDictionary />
+        <ResourceDictionary Source="Themes/Glass.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

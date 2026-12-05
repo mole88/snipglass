@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TextSnap.Models;
 using TextSnap.Services;
@@ -31,6 +32,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private AppThemeMode _theme;
 
+    [ObservableProperty]
+    private double _glassTransparency;
+
+    private DispatcherTimer? _saveTransparencyTimer;
+    private IReadOnlyList<OcrLanguage> _availableLanguages;
+
     public SettingsViewModel(SettingsService settings, IOcrService ocr, AutostartService autostart)
     {
         _settings = settings;
@@ -39,17 +46,61 @@ public partial class SettingsViewModel : ObservableObject
 
         var s = settings.Settings;
         _hotkey = Hotkey.TryParse(s.Hotkey) is { } parsed ? parsed : Hotkey.Default;
-        _ocrLanguage = s.OcrLanguage;
+        _ocrLanguage = LocalOcrService.NormalizeLanguageTag(s.OcrLanguage);
         _showResultWindow = s.ShowResultWindow;
         _mergeLinesDefault = s.MergeLinesDefault;
         _enterCopies = s.EnterCopies;
         _autostart = s.Autostart;
         _theme = s.Theme;
+        _glassTransparency = Math.Clamp(s.GlassTransparency, 0, 1);
+        _availableLanguages = _ocr.GetAvailableLanguages();
     }
 
-    public IReadOnlyList<OcrLanguage> AvailableLanguages => _ocr.GetAvailableLanguages();
+    partial void OnGlassTransparencyChanged(double value)
+    {
+        // Applied immediately so the glass updates while the slider moves; saved once it settles.
+        GlassPalette.SetTransparency(value);
+        _saveTransparencyTimer ??= CreateSaveTimer();
+        _saveTransparencyTimer.Stop();
+        _saveTransparencyTimer.Start();
+    }
 
-    public bool HasAnyOcrLanguage => AvailableLanguages.Count > 0;
+    private DispatcherTimer CreateSaveTimer()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        timer.Tick += (_, _) => FlushPendingSave();
+        return timer;
+    }
+
+    /// <summary>Writes a pending transparency change to disk right away (e.g. when the window closes).</summary>
+    public void FlushPendingSave()
+    {
+        if (_saveTransparencyTimer is not { IsEnabled: true } timer)
+        {
+            return;
+        }
+
+        timer.Stop();
+        var value = GlassTransparency;
+        _settings.Update(s => s.GlassTransparency = value);
+    }
+
+    public IReadOnlyList<OcrLanguage> AvailableLanguages => _availableLanguages;
+
+    public bool HasAnyOcrLanguage => _availableLanguages.Count > 0;
+
+    public bool CanResetHotkey => Hotkey != Hotkey.Default;
+
+    public IReadOnlyList<OcrLanguage> RefreshLanguages()
+    {
+        _availableLanguages = _ocr.GetAvailableLanguages();
+        OnPropertyChanged(nameof(AvailableLanguages));
+        OnPropertyChanged(nameof(HasAnyOcrLanguage));
+        return _availableLanguages;
+    }
+
+    partial void OnHotkeyChanged(Hotkey value) =>
+        OnPropertyChanged(nameof(CanResetHotkey));
 
     partial void OnShowResultWindowChanged(bool value) =>
         _settings.Update(s => s.ShowResultWindow = value);
@@ -72,6 +123,9 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnOcrLanguageChanged(string? value) =>
         _settings.Update(s => s.OcrLanguage = value);
 
-    public void PersistHotkey(Hotkey hotkey) =>
+    public void PersistHotkey(Hotkey hotkey)
+    {
+        Hotkey = hotkey;
         _settings.Update(s => s.Hotkey = hotkey.ToString());
+    }
 }

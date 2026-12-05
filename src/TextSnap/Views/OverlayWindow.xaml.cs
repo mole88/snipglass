@@ -5,10 +5,11 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using TextSnap.Interop;
 using TextSnap.Models;
-using TextSnap.Resources;
+using TextSnap.Services;
 
 namespace TextSnap.Views;
 
@@ -16,22 +17,43 @@ public partial class OverlayWindow : Window
 {
     private const int MinSelectionSize = 6;
 
+    // Large enough to cover any monitor; the dim layer itself is stretched by layout,
+    // so its coverage never depends on ActualWidth/ActualHeight being up to date.
+    private static readonly Rect DimOuterBounds = new(-100_000, -100_000, 200_000, 200_000);
+
     private readonly MonitorInfo _monitor;
     private readonly DispatcherTimer _hintTimer;
+    private readonly bool _showHint;
     private Point? _startPhysical;
     private Point? _currentPhysical;
     private bool _dragging;
     private bool _finished;
 
-    public OverlayWindow(MonitorInfo monitor, BitmapSource snapshot)
+    public OverlayWindow(MonitorInfo monitor, BitmapSource snapshot, bool showHint = true, Int32Rect? windowBounds = null)
     {
         InitializeComponent();
 
         _monitor = monitor;
+        _showHint = showHint;
         SnapshotImage.Source = snapshot;
-        HintText.Text = Strings.OverlayHint;
 
-        _hintTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        // Pre-size in DIPs before Show() so the layered HWND opens at the exact monitor bounds on frame 1.
+        var scale = monitor.DpiScale > 0 ? monitor.DpiScale : 1.0;
+        Left = monitor.Bounds.X / scale;
+        Top = monitor.Bounds.Y / scale;
+        Width = monitor.Bounds.Width / scale;
+        Height = monitor.Bounds.Height / scale;
+
+        if (showHint)
+        {
+            HintGlass.Backdrop = CreateHintBackdrop(snapshot, monitor, scale);
+        }
+        else
+        {
+            HintHost.Visibility = Visibility.Collapsed;
+        }
+
+        _hintTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3500) };
         _hintTimer.Tick += (_, _) => HideHint();
 
         SourceInitialized += OnSourceInitialized;
@@ -58,6 +80,17 @@ public partial class OverlayWindow : Window
     private double DpiScaleX => VisualTreeHelper.GetDpi(this).DpiScaleX;
     private double DpiScaleY => VisualTreeHelper.GetDpi(this).DpiScaleY;
 
+    // Blurs only the small top-center strip behind the hint pill (<1 ms), so the glass hint is ready on frame 1.
+    private static GlassBackdrop CreateHintBackdrop(BitmapSource snapshot, MonitorInfo monitor, double scale)
+    {
+        var stripWidth = (int)Math.Ceiling(460 * scale);
+        var stripHeight = (int)Math.Ceiling(120 * scale);
+        var x = Math.Max(0, (snapshot.PixelWidth - stripWidth) / 2);
+        var localRegion = new Int32Rect(x, 0, Math.Min(stripWidth, snapshot.PixelWidth - x),
+            Math.Min(stripHeight, snapshot.PixelHeight));
+        return GlassBackdrop.FromSnapshotRegion(snapshot, monitor.Bounds, localRegion);
+    }
+
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
@@ -68,24 +101,29 @@ public partial class OverlayWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         var handle = new WindowInteropHelper(this).Handle;
-        ApplyMonitorBounds(handle);
         var exStyle = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE).ToInt64();
         NativeMethods.SetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE,
             new IntPtr(exStyle | NativeMethods.WS_EX_TOOLWINDOW));
+        ApplyMonitorBounds(handle);
     }
 
     private void ApplyMonitorBounds(IntPtr handle)
     {
         var b = _monitor.Bounds;
-        NativeMethods.SetWindowPos(handle, IntPtr.Zero, b.X, b.Y, b.Width, b.Height,
-            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+        NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST, b.X, b.Y, b.Width, b.Height,
+            NativeMethods.SWP_NOACTIVATE);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyMonitorBounds(new WindowInteropHelper(this).Handle);
         RedrawDim(null);
-        _hintTimer.Start();
+        if (_showHint)
+        {
+            HintGlass.RefreshBackdrop();
+            _hintTimer.Start();
+        }
+
         Activate();
         Focus();
     }
@@ -94,9 +132,9 @@ public partial class OverlayWindow : Window
     {
         Show();
         var handle = new WindowInteropHelper(this).Handle;
-        NativeMethods.ShowWindow(handle, NativeMethods.SW_SHOW);
-        NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST, _monitor.Bounds.X, _monitor.Bounds.Y,
-            _monitor.Bounds.Width, _monitor.Bounds.Height, NativeMethods.SWP_SHOWWINDOW);
+        var b = _monitor.Bounds;
+        NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST, b.X, b.Y, b.Width, b.Height,
+            NativeMethods.SWP_SHOWWINDOW | (activate ? 0u : NativeMethods.SWP_NOACTIVATE));
         if (activate)
         {
             Activate();
@@ -114,8 +152,6 @@ public partial class OverlayWindow : Window
     }
 
     private Point ToPhysical(Point dip) => new(dip.X * DpiScaleX, dip.Y * DpiScaleY);
-
-    private Point ToDip(Point physical) => new(physical.X / DpiScaleX, physical.Y / DpiScaleY);
 
     private Point ClampToMonitor(Point physical)
     {
@@ -165,9 +201,8 @@ public partial class OverlayWindow : Window
         var rect = GetSelectionRect();
         if (rect.Width < MinSelectionSize || rect.Height < MinSelectionSize)
         {
-            RedrawDim(null);
-            _dragging = false;
             _startPhysical = _currentPhysical = null;
+            RedrawDim(null);
             HideOutline();
             SizeBadge.Visibility = Visibility.Collapsed;
             return;
@@ -225,8 +260,9 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        RedrawDim(ToDipRect(rect));
-        PositionOutline(ToDipRect(rect));
+        var dipRect = ToDipRect(rect);
+        RedrawDim(dipRect);
+        PositionOutline(dipRect);
         UpdateBadge(rect);
     }
 
@@ -235,29 +271,18 @@ public partial class OverlayWindow : Window
 
     private void RedrawDim(Rect? hole)
     {
-        var width = RootGrid.ActualWidth;
-        var height = RootGrid.ActualHeight;
-        if (width <= 0 || height <= 0)
-        {
-            return;
-        }
-
         if (hole is not { Width: > 0, Height: > 0 } h)
         {
-            PositionRect((System.Windows.Shapes.Rectangle)DimTop, 0, 0, width, height);
-            HideRect(DimBottom);
-            HideRect(DimLeft);
-            HideRect(DimRight);
+            DimRect.Clip = null;
             return;
         }
 
-        PositionRect(DimTop, 0, 0, width, h.Top);
-        PositionRect(DimBottom, 0, h.Bottom, width, Math.Max(0, height - h.Bottom));
-        PositionRect(DimLeft, 0, h.Top, h.Left, h.Height);
-        PositionRect(DimRight, h.Right, h.Top, Math.Max(0, width - h.Right), h.Height);
+        var clip = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        clip.Children.Add(new RectangleGeometry(DimOuterBounds));
+        clip.Children.Add(new RectangleGeometry(h));
+        clip.Freeze();
+        DimRect.Clip = clip;
     }
-
-    private void HideRect(UIElement element) => element.Visibility = Visibility.Collapsed;
 
     private void PositionOutline(Rect rect)
     {
@@ -265,12 +290,9 @@ public partial class OverlayWindow : Window
         var h = Math.Max(0, rect.Height);
         PositionRect(SelectionOutline, rect.Left, rect.Top, w, h);
         PositionRect(SelectionOutlineOuter, rect.Left - 1, rect.Top - 1, w + 2, h + 2);
-        SelectionOutline.Visibility = Visibility.Visible;
-        SelectionOutlineOuter.Visibility = Visibility.Visible;
     }
 
-    private static void PositionRect(System.Windows.Shapes.Rectangle rectangle,
-        double left, double top, double width, double height)
+    private static void PositionRect(Rectangle rectangle, double left, double top, double width, double height)
     {
         Canvas.SetLeft(rectangle, left);
         Canvas.SetTop(rectangle, top);
@@ -300,7 +322,7 @@ public partial class OverlayWindow : Window
         var placement = BadgeLayout.Place(
             ToDipRect(rect),
             badge,
-            new Size(RootGrid.ActualWidth, RootGrid.ActualHeight));
+            new Size(_monitor.Bounds.Width / DpiScaleX, _monitor.Bounds.Height / DpiScaleY));
         Canvas.SetLeft(SizeBadge, placement.Left);
         Canvas.SetTop(SizeBadge, placement.Top);
     }
@@ -308,19 +330,19 @@ public partial class OverlayWindow : Window
     private void HideHint()
     {
         _hintTimer.Stop();
-        if (HintBorder.Visibility != Visibility.Visible)
+        if (HintHost.Visibility != Visibility.Visible)
         {
             return;
         }
 
         if (!SystemParameters.ClientAreaAnimation)
         {
-            HintBorder.Visibility = Visibility.Collapsed;
+            HintHost.Visibility = Visibility.Collapsed;
             return;
         }
 
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200));
-        fade.Completed += (_, _) => HintBorder.Visibility = Visibility.Collapsed;
-        HintBorder.BeginAnimation(OpacityProperty, fade);
+        fade.Completed += (_, _) => HintHost.Visibility = Visibility.Collapsed;
+        HintHost.BeginAnimation(OpacityProperty, fade);
     }
 }

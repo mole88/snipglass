@@ -16,6 +16,9 @@ public sealed class AppSettings
     public bool Autostart { get; set; }
 
     public AppThemeMode Theme { get; set; } = AppThemeMode.System;
+
+    // Glass transparency: 0 = nearly opaque, 1 = most transparent.
+    public double GlassTransparency { get; set; } = 0.6;
 }
 
 public enum AppThemeMode

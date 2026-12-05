@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using H.NotifyIcon;
 using Microsoft.Win32;
 using TextSnap.Resources;
+using Wpf.Ui.Controls;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace TextSnap.Tray;
 
@@ -21,8 +23,11 @@ public sealed class TrayIconHost : IDisposable
             ToolTipText = Strings.AppName
         };
         _icon.TrayLeftMouseUp += (_, _) => CaptureRequested?.Invoke();
-        _icon.TrayContextMenuOpen += (_, _) => RebuildMenu();
+        // The icon only opens a menu that is already assigned, and TrayContextMenuOpen fires after
+        // opening. So build the menu up front and refresh it in the preview event, before it is shown.
+        _icon.PreviewTrayContextMenuOpen += (_, _) => RebuildMenu();
         _icon.Icon = _currentIcon = TrayIconFactory.Create(TrayIconFactory.IsLightTaskbar());
+        RebuildMenu();
         _icon.ForceCreate(enablesEfficiencyMode: false);
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
     }
@@ -33,6 +38,8 @@ public sealed class TrayIconHost : IDisposable
     public event Action? ExitRequested;
 
     public bool LastResultAvailable { get; set; }
+
+    public string HotkeyText { get; set; } = string.Empty;
 
     public string ToolTip
     {
@@ -57,27 +64,42 @@ public sealed class TrayIconHost : IDisposable
             return;
         }
 
-        _icon.Icon = TrayIconFactory.Create(TrayIconFactory.IsLightTaskbar());
+        var previous = _currentIcon;
+        var next = TrayIconFactory.Create(TrayIconFactory.IsLightTaskbar());
+        _currentIcon = next;
+        _icon.Icon = next;
+        previous?.Dispose();
     }
 
     private void RebuildMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(CreateItem(Strings.Menu_Capture, CaptureRequested));
-        menu.Items.Add(CreateItem(Strings.Menu_LastResult, LastResultRequested, enabled: LastResultAvailable));
+
+        var captureItem = CreateItem(Strings.Menu_Capture, () => CaptureRequested?.Invoke(), SymbolRegular.Crop20);
+        captureItem.FontWeight = FontWeights.SemiBold;
+        if (!string.IsNullOrWhiteSpace(HotkeyText))
+        {
+            captureItem.InputGestureText = HotkeyText;
+        }
+
+        menu.Items.Add(captureItem);
+        menu.Items.Add(CreateItem(Strings.Menu_LastResult, () => LastResultRequested?.Invoke(), SymbolRegular.History20,
+            enabled: LastResultAvailable));
         menu.Items.Add(new Separator());
-        menu.Items.Add(CreateItem(Strings.Menu_Settings, SettingsRequested));
+        menu.Items.Add(CreateItem(Strings.Menu_Settings, () => SettingsRequested?.Invoke(), SymbolRegular.Settings20));
         menu.Items.Add(new Separator());
-        menu.Items.Add(CreateItem(Strings.Menu_Exit, ExitRequested));
+        menu.Items.Add(CreateItem(Strings.Menu_Exit, () => ExitRequested?.Invoke(), SymbolRegular.SignOut20));
         _icon.ContextMenu = menu;
     }
 
-    private static MenuItem CreateItem(string header, Action? action, bool enabled = true) =>
+    // Handlers are looked up when clicked, so a menu built before subscription still works.
+    private static MenuItem CreateItem(string header, Action action, SymbolRegular symbol, bool enabled = true) =>
         new()
         {
             Header = header,
-            IsEnabled = enabled && action is not null,
-            Command = action is null ? null : new DelegateCommand(action)
+            IsEnabled = enabled,
+            Command = new DelegateCommand(action),
+            Icon = new SymbolIcon(symbol) { FontSize = 16 }
         };
 
     public void Dispose()

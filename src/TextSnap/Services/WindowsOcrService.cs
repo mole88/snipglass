@@ -42,7 +42,7 @@ public sealed class WindowsOcrService : IOcrService
             if (engine is null)
             {
                 return OcrOutcome.Failure(
-                    languageTag is null
+                    string.IsNullOrWhiteSpace(languageTag)
                         ? "Не установлен язык распознавания."
                         : $"Не установлен язык распознавания {languageTag}.");
             }
@@ -69,7 +69,7 @@ public sealed class WindowsOcrService : IOcrService
 
     private WinOcrEngine? GetEngine(string? languageTag)
     {
-        if (languageTag is null)
+        if (string.IsNullOrWhiteSpace(languageTag))
         {
             return WinOcrEngine.TryCreateFromUserProfileLanguages();
         }

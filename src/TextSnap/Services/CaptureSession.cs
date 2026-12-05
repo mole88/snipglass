@@ -42,9 +42,12 @@ public sealed class CaptureSession : IDisposable
                 snapshots.Add((monitor, _capture.CaptureMonitor(monitor)));
             }
 
+            var allBounds = monitors.Select(m => m.Bounds).ToList();
             foreach (var (monitor, snapshot) in snapshots)
             {
-                var overlay = new OverlayWindow(monitor, snapshot);
+                var overlay = new OverlayWindow(monitor, snapshot,
+                    showHint: ReferenceEquals(monitor, primary),
+                    windowBounds: OverlayBounds.Compute(monitor.Bounds, allBounds));
                 overlay.SelectionCompleted += (_, rect) => OnSelectionCompleted(overlay, rect);
                 overlay.SelectionCancelled += (_, _) => OnCancelled();
                 _overlays.Add(overlay);

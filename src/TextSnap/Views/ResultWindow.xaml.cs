@@ -1,27 +1,35 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using TextSnap.Interop;
 using TextSnap.Models;
 using TextSnap.Resources;
 using TextSnap.Services;
 using TextSnap.ViewModels;
+using TextSnap.Views.Controls;
+using Wpf.Ui.Controls;
 
 namespace TextSnap.Views;
 
-public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
+public partial class ResultWindow : Window
 {
+    private const double ShadowMargin = 20;
+
     private readonly IOcrService _ocr;
     private readonly ResultViewModel _vm;
     private readonly Int32Rect _selectionGlobal;
     private readonly Int32Rect _workArea;
-    private bool _suppressLanguageChange;
+    private bool _userMoved;
+    private bool _copying;
 
-    public ResultWindow(IOcrService ocr, ResultViewModel viewModel, Int32Rect selectionGlobal, Int32Rect workArea)
+    public ResultWindow(IOcrService ocr, ResultViewModel viewModel, Int32Rect selectionGlobal, Int32Rect workArea,
+        GlassBackdrop? backdrop = null)
     {
         InitializeComponent();
 
@@ -30,40 +38,33 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         _selectionGlobal = selectionGlobal;
         _workArea = workArea;
         DataContext = _vm;
+        Glass.Backdrop = backdrop;
 
         PopulateLanguages();
-        MergeButton.Background = _vm.MergeLines
-            ? (Brush)FindResource("AccentFillColorDefaultBrush")
-            : Brushes.Transparent;
+        LanguagePicker.SelectionChanged += OnLanguagePicked;
 
         _vm.PropertyChanged += OnViewModelPropertyChanged;
-        UpdateStatusFromText();
 
         SourceInitialized += (_, _) => ApplyPlacement();
         Loaded += OnLoaded;
         SizeChanged += (_, _) => ApplyPlacement();
     }
 
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ResultViewModel.Text))
-        {
-            UpdateStatusFromText();
-        }
-    }
-
-    private void UpdateStatusFromText()
-    {
-        var text = _vm.Text ?? string.Empty;
-        var lines = text.Length == 0 ? 0 : text.Replace("\r\n", "\n").Split('\n').Length;
-        UpdateStatus(lines, text.Length);
-    }
-
     public event EventHandler? CopyRequested;
     public event EventHandler? CaptureAgainRequested;
     public event EventHandler? CloseRequested;
+    public event EventHandler<string?>? LanguageChanged;
+    public event EventHandler<bool>? MergeToggled;
 
     public ResultViewModel ViewModel => _vm;
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ResultViewModel.State) && _vm.HasText)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusEditorToEnd);
+        }
+    }
 
     public void ShowWithAnimation()
     {
@@ -71,24 +72,23 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         Show();
         Activate();
         FocusEditorToEnd();
-        if (SystemParameters.ClientAreaAnimation)
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
-            BeginAnimation(OpacityProperty, fade);
-
-            if (Content is FrameworkElement root)
-            {
-                var offset = new TranslateTransform(0, 6);
-                root.RenderTransform = offset;
-                offset.BeginAnimation(TranslateTransform.YProperty,
-                    new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
-            }
-        }
-        else
+        if (!SystemParameters.ClientAreaAnimation)
         {
             Opacity = 1;
+            return;
         }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+
+        var scale = new ScaleTransform(0.97, 0.97);
+        RootGrid.RenderTransformOrigin = new Point(0.5, 0);
+        RootGrid.RenderTransform = scale;
+        var grow = new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease };
+        // The scale shifts the glass on screen; re-align the backdrop once it settles.
+        grow.Completed += (_, _) => Glass.RefreshBackdrop();
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
     }
 
     public void CloseWithAnimation(Action? afterClose = null)
@@ -100,7 +100,7 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
             return;
         }
 
-        var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(120));
+        var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(130));
         fade.Completed += (_, _) =>
         {
             afterClose?.Invoke();
@@ -130,6 +130,11 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
 
     private void ApplyPlacement()
     {
+        if (_userMoved)
+        {
+            return;
+        }
+
         var handle = new WindowInteropHelper(this).Handle;
         if (handle == IntPtr.Zero)
         {
@@ -139,59 +144,64 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         var dpi = VisualTreeHelper.GetDpi(this);
         TextEditor.MaxHeight = _workArea.Height * 0.5 / dpi.DpiScaleY;
 
-        var physical = new Size(ActualWidth * dpi.DpiScaleX, Math.Max(ActualHeight, 1) * dpi.DpiScaleY);
-        var placement = ResultPlacementCalculator.Place(_selectionGlobal, physical, _workArea);
-        NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST, placement.X, placement.Y,
+        // Place the visible panel, not the transparent shadow margin around it.
+        var marginX = ShadowMargin * dpi.DpiScaleX;
+        var marginY = ShadowMargin * dpi.DpiScaleY;
+        var panel = new Size(
+            Math.Max(1, ActualWidth * dpi.DpiScaleX - marginX * 2),
+            Math.Max(1, ActualHeight * dpi.DpiScaleY - marginY * 2));
+        var placement = ResultPlacementCalculator.Place(_selectionGlobal, panel, _workArea);
+
+        NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST,
+            (int)Math.Round(placement.X - marginX), (int)Math.Round(placement.Y - marginY),
             0, 0, NativeMethods.SWP_NOSIZE | NativeMethods.SWP_SHOWWINDOW);
     }
 
-    private void PopulateLanguages()
+    private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _suppressLanguageChange = true;
-        LanguageCombo.Items.Clear();
-
-        var auto = new ComboBoxItem { Content = "Авто (язык ОС)", Tag = null };
-        LanguageCombo.Items.Add(auto);
-
-        foreach (var language in _ocr.GetAvailableLanguages())
-        {
-            LanguageCombo.Items.Add(new ComboBoxItem { Content = language.DisplayName, Tag = language.Tag });
-        }
-
-        ComboBoxItem? selected = auto;
-        if (_vm.SelectedLanguageTag is not null)
-        {
-            selected = LanguageCombo.Items.OfType<ComboBoxItem>()
-                .FirstOrDefault(i => Equals(i.Tag, _vm.SelectedLanguageTag)) ?? auto;
-        }
-
-        LanguageCombo.SelectedItem = selected;
-        _suppressLanguageChange = false;
-    }
-
-    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressLanguageChange || LanguageCombo.SelectedItem is not ComboBoxItem item)
+        if (e.ButtonState != MouseButtonState.Pressed)
         {
             return;
         }
 
-        _vm.SelectedLanguageTag = item.Tag as string;
-        LanguageChanged?.Invoke(this, _vm.SelectedLanguageTag ?? string.Empty);
+        if (SmoothWindowDrag.Start(this, RootGrid, (_, _) => Glass.RefreshBackdrop()) is not null)
+        {
+            _userMoved = true;
+            e.Handled = true;
+        }
     }
 
-    public event EventHandler<string?>? LanguageChanged;
+    private void PopulateLanguages()
+    {
+        var options = new List<PickerOption>
+        {
+            new(Strings.Settings_AutoLanguageFull, null, Strings.Settings_AutoLanguage)
+        };
+        options.AddRange(_ocr.GetAvailableLanguages()
+            .Select(l => new PickerOption(l.DisplayName, l.Tag, ShortTag(l.Tag))));
+        LanguagePicker.Options = options;
+        LanguagePicker.SelectedValue = options.Any(o => Equals(o.Value, _vm.SelectedLanguageTag))
+            ? _vm.SelectedLanguageTag
+            : null;
+    }
 
-    public event EventHandler<bool>? MergeToggled;
+    private static string ShortTag(string tag)
+    {
+        var dash = tag.IndexOf('-');
+        return (dash > 0 ? tag[..dash] : tag).ToUpperInvariant();
+    }
+
+    private void OnLanguagePicked(object? sender, object? value)
+    {
+        _vm.SelectedLanguageTag = value as string;
+        LanguageChanged?.Invoke(this, _vm.SelectedLanguageTag);
+    }
 
     private void OnMergeToggled(object sender, RoutedEventArgs e) => SetMerge(!_vm.MergeLines);
 
     public void SetMerge(bool merge)
     {
         _vm.MergeLines = merge;
-        MergeButton.Background = merge
-            ? (Brush)FindResource("AccentFillColorDefaultBrush")
-            : Brushes.Transparent;
         MergeToggled?.Invoke(this, merge);
     }
 
@@ -212,6 +222,17 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         TextEditor.CaretIndex = text.Length;
     }
 
+    private void RequestCopy()
+    {
+        if (_copying || !_vm.HasText)
+        {
+            return;
+        }
+
+        _copying = true;
+        CopyRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.ImeProcessed)
@@ -223,31 +244,10 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
 
-        if (enter && ctrl)
+        if (enter && (ctrl || (_vm.EnterCopies && !shift)))
         {
             e.Handled = true;
-            CopyRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
-        if (enter && !ctrl)
-        {
-            if (_vm.EnterCopies && !shift)
-            {
-                e.Handled = true;
-                CopyRequested?.Invoke(this, EventArgs.Empty);
-            }
-            else if (!_vm.EnterCopies && !shift)
-            {
-                // Enter inserts a newline by default when Enter does not copy.
-            }
-            return;
-        }
-
-        if (e.Key == Key.Escape)
-        {
-            e.Handled = true;
-            CloseRequested?.Invoke(this, EventArgs.Empty);
+            RequestCopy();
         }
     }
 
@@ -258,12 +258,44 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
         {
             e.Handled = true;
             CloseRequested?.Invoke(this, EventArgs.Empty);
+            return;
         }
+
+        if (!_vm.HasText || e.Key is not (Key.Enter or Key.Return))
+        {
+            return;
+        }
+
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        if (ctrl || (_vm.EnterCopies && !shift && !IsInteractiveControlFocused()))
+        {
+            e.Handled = true;
+            RequestCopy();
+        }
+    }
+
+    private static bool IsInteractiveControlFocused()
+    {
+        if (Keyboard.FocusedElement is not DependencyObject focused)
+        {
+            return false;
+        }
+
+        for (var current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is ButtonBase or ComboBox or ComboBoxItem)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void OnCloseClicked(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
-    private void OnCopyClicked(object sender, RoutedEventArgs e) => CopyRequested?.Invoke(this, EventArgs.Empty);
+    private void OnCopyClicked(object sender, RoutedEventArgs e) => RequestCopy();
 
     private void OnCaptureAgainClicked(object sender, RoutedEventArgs e) =>
         CaptureAgainRequested?.Invoke(this, EventArgs.Empty);
@@ -282,17 +314,12 @@ public partial class ResultWindow : Wpf.Ui.Controls.FluentWindow
 
     public void ShowCopiedState()
     {
+        CopyButton.SetResourceReference(BackgroundProperty, "GlassSuccessBrush");
+        CopyIcon.Symbol = SymbolRegular.Checkmark16;
         CopyLabel.Text = Strings.Result_Copied;
-        CopyHint.Visibility = Visibility.Collapsed;
     }
 
-    public void UpdateStatus(int lines, int chars) => StatusText.Text = ResultStatus.Build(lines, chars);
+    public void ResetCopying() => _copying = false;
 
-    public void SelectLanguageByTag(string? tag)
-    {
-        _suppressLanguageChange = true;
-        LanguageCombo.SelectedItem = LanguageCombo.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(i => Equals(i.Tag, tag)) ?? LanguageCombo.Items[0];
-        _suppressLanguageChange = false;
-    }
+    public void SelectLanguageByTag(string? tag) => LanguagePicker.SelectedValue = tag;
 }

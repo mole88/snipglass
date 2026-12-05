@@ -1,18 +1,23 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using TextSnap.Models;
 using TextSnap.Resources;
 using TextSnap.Services;
+using TextSnap.Tray;
 using TextSnap.ViewModels;
+using TextSnap.Views.Controls;
 
 namespace TextSnap.Views;
 
-public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
+public partial class SettingsWindow : Window
 {
+    private const double CornerRadius = 16;
+
     private readonly SettingsViewModel _vm;
     private readonly HotkeyService _hotkeys;
     private readonly ThemeService _theme;
-    private bool _suppressLanguage;
     private bool _suppressTheme;
     private Hotkey? _pausedHotkey;
 
@@ -24,46 +29,138 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         _hotkeys = hotkeys;
         _theme = theme;
         DataContext = _vm;
+        Icon = TrayIconFactory.CreateAppIcon();
 
         HotkeyBoxControl.Hotkey = _vm.Hotkey;
         HotkeyBoxControl.HotkeyChanged += OnHotkeyChanged;
         HotkeyBoxControl.RecordingStarted += OnHotkeyRecordingStarted;
         HotkeyBoxControl.RecordingCancelled += OnHotkeyRecordingCancelled;
 
+        LanguagePicker.SelectionChanged += (_, value) => _vm.OcrLanguage = value as string;
         PopulateLanguages();
-        PopulateThemes();
+        SelectTheme(_vm.Theme);
 
-        if (!_vm.HasAnyOcrLanguage)
+        SourceInitialized += OnSourceInitialized;
+        SizeChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+        DpiChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+        Activated += (_, _) => RefreshLanguages();
+        KeyDown += OnWindowKeyDown;
+        _theme.Applied += OnThemeApplied;
+        Closed += (_, _) =>
         {
-            NoLanguagesText.Visibility = Visibility.Visible;
+            _theme.Applied -= OnThemeApplied;
+            _vm.FlushPendingSave();
+        };
+    }
+
+    public event EventHandler<Hotkey>? HotkeyRegistered;
+
+    private void OnThemeApplied(object? sender, EventArgs e)
+    {
+        // Keep the layered surface transparent and DWM blur active across theme switches.
+        WindowBlur.EnsureTransparentSurface(this);
+        if (new System.Windows.Interop.WindowInteropHelper(this).Handle != IntPtr.Zero)
+        {
+            WindowBlur.TryEnable(this);
+            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         }
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        if (!WindowBlur.TryEnable(this))
+        {
+            // No live blur available: use an opaque glass tint instead.
+            WindowTint.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "GlassFallbackBrush");
+        }
+
+        WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+    }
+
+    private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        // Drop from Acrylic to lightweight BlurBehind while dragging to avoid Win10 Acrylic drag lag.
+        WindowBlur.TryEnable(this, dragging: true);
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // The button was released before the drag started.
+        }
+        finally
+        {
+            WindowBlur.TryEnable(this, dragging: false);
+        }
+    }
+
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        // The hotkey recorder marks Esc as handled while recording, so this only closes otherwise.
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
+    private void OnCloseClicked(object sender, RoutedEventArgs e) => Close();
+
+    private void RefreshLanguages()
+    {
+        _vm.RefreshLanguages();
+        PopulateLanguages();
     }
 
     private void PopulateLanguages()
     {
-        _suppressLanguage = true;
-        LanguageCombo.Items.Clear();
-        LanguageCombo.Items.Add(new ComboBoxItem { Content = Strings.Settings_AutoLanguage, Tag = null });
-        foreach (var language in _vm.AvailableLanguages)
-        {
-            LanguageCombo.Items.Add(new ComboBoxItem { Content = language.DisplayName, Tag = language.Tag });
-        }
-
-        LanguageCombo.SelectedItem = LanguageCombo.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(i => Equals(i.Tag, _vm.OcrLanguage)) ?? LanguageCombo.Items[0];
-        _suppressLanguage = false;
+        var options = new List<PickerOption> { new(Strings.Settings_AutoLanguageFull, null) };
+        options.AddRange(_vm.AvailableLanguages.Select(l => new PickerOption(l.DisplayName, l.Tag)));
+        LanguagePicker.Options = options;
+        LanguagePicker.SelectedValue = options.Any(o => Equals(o.Value, _vm.OcrLanguage)) ? _vm.OcrLanguage : null;
+        NoLanguagesRow.Visibility = _vm.HasAnyOcrLanguage ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void PopulateThemes()
+    private void OnAddLanguageClicked(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:regionlanguage") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to open language settings", ex);
+        }
+    }
+
+    private void SelectTheme(AppThemeMode mode)
     {
         _suppressTheme = true;
-        ThemeCombo.Items.Clear();
-        ThemeCombo.Items.Add(new ComboBoxItem { Content = Strings.Settings_ThemeSystem, Tag = AppThemeMode.System });
-        ThemeCombo.Items.Add(new ComboBoxItem { Content = Strings.Settings_ThemeLight, Tag = AppThemeMode.Light });
-        ThemeCombo.Items.Add(new ComboBoxItem { Content = Strings.Settings_ThemeDark, Tag = AppThemeMode.Dark });
-        ThemeCombo.SelectedItem = ThemeCombo.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(i => Equals(i.Tag, _vm.Theme)) ?? ThemeCombo.Items[0];
+        ThemeSystemOption.IsChecked = mode == AppThemeMode.System;
+        ThemeLightOption.IsChecked = mode == AppThemeMode.Light;
+        ThemeDarkOption.IsChecked = mode == AppThemeMode.Dark;
         _suppressTheme = false;
+    }
+
+    private void OnThemeOptionChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressTheme)
+        {
+            return;
+        }
+
+        var mode = sender == ThemeLightOption ? AppThemeMode.Light
+            : sender == ThemeDarkOption ? AppThemeMode.Dark
+            : AppThemeMode.System;
+
+        _vm.Theme = mode;
+        _theme.Apply(mode);
     }
 
     private void OnHotkeyRecordingStarted(object? sender, EventArgs e)
@@ -71,7 +168,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         // F7.4: temporarily unregister so the OS doesn't swallow the new combination.
         _pausedHotkey = _hotkeys.RegisteredHotkey;
         _hotkeys.Unregister();
-        HideHotkeyError();
     }
 
     private void OnHotkeyRecordingCancelled(object? sender, EventArgs e)
@@ -89,58 +185,22 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         if (_hotkeys.TryRegister(hotkey))
         {
             _vm.PersistHotkey(hotkey);
-            HideHotkeyError();
+            HotkeyBoxControl.ToolTip = null;
             HotkeyRegistered?.Invoke(this, hotkey);
+            return;
         }
-        else
-        {
-            // F2.4: occupied -> keep the old working combination.
-            var previous = _vm.Hotkey;
-            _hotkeys.TryRegister(previous);
-            HotkeyBoxControl.Hotkey = previous;
-            ShowHotkeyError();
-        }
-    }
 
-    public event EventHandler<Hotkey>? HotkeyRegistered;
+        // F2.4: occupied -> keep the old working combination.
+        var previous = _vm.Hotkey;
+        _hotkeys.TryRegister(previous);
+        HotkeyBoxControl.Hotkey = previous;
+        HotkeyBoxControl.ToolTip = Strings.Settings_HotkeyBusy;
+        HotkeyBoxControl.ShowError(Strings.Hotkey_Busy);
+    }
 
     private void OnResetHotkeyClicked(object sender, RoutedEventArgs e)
     {
         HotkeyBoxControl.Hotkey = Hotkey.Default;
         OnHotkeyChanged(this, Hotkey.Default);
     }
-
-    private void ShowHotkeyError()
-    {
-        HotkeyErrorText.Text = Strings.Settings_HotkeyBusy;
-        HotkeyErrorText.Visibility = Visibility.Visible;
-    }
-
-    private void HideHotkeyError() => HotkeyErrorText.Visibility = Visibility.Collapsed;
-
-    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressLanguage || LanguageCombo.SelectedItem is not ComboBoxItem item)
-        {
-            return;
-        }
-
-        _vm.OcrLanguage = item.Tag as string;
-    }
-
-    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressTheme || ThemeCombo.SelectedItem is not ComboBoxItem item || item.Tag is not AppThemeMode mode)
-        {
-            return;
-        }
-
-        _vm.Theme = mode;
-        _theme.Apply(mode);
-    }
-
-    private void OnAddLanguageClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
-        AddLanguageHint.Visibility = AddLanguageHint.Visibility == Visibility.Visible
-            ? Visibility.Collapsed
-            : Visibility.Visible;
 }

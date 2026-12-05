@@ -15,7 +15,7 @@ public static class Strings
     public static string Menu_Capture => Get("Menu_Capture");
     public static string Menu_LastResult => Get("Menu_LastResult");
     public static string Menu_Settings => Get("Menu_Settings");
-    public static string OverlayHint => Get("Overlay_Hint");
+    public static string Overlay_HintAction => Get("Overlay_HintAction");
     public static string CaptureErrorTitle => Get("Capture_ErrorTitle");
     public static string CaptureDebugSaved => Get("Capture_DebugSaved");
     public static string CaptureDebugFolder => Get("Capture_DebugFolder");
@@ -23,7 +23,6 @@ public static class Strings
     public static string Result_Title => Get("Result_Title");
     public static string Result_Recognizing => Get("Result_Recognizing");
     public static string Result_NotFound => Get("Result_NotFound");
-    public static string Result_NotFoundHint => Get("Result_NotFoundHint");
     public static string Result_CaptureAgain => Get("Result_CaptureAgain");
     public static string Result_Copy => Get("Result_Copy");
     public static string Result_Copied => Get("Result_Copied");
@@ -32,6 +31,11 @@ public static class Strings
     public static string Result_Language => Get("Result_Language");
     public static string Result_OpenLanguageSettings => Get("Result_OpenLanguageSettings");
     public static string Result_CopyFailed => Get("Result_CopyFailed");
+    public static string Result_CopyShortcutEnter => Get("Result_CopyShortcutEnter");
+    public static string Result_CopyShortcutCtrlEnter => Get("Result_CopyShortcutCtrlEnter");
+    public static string Result_MergeLinesActive => Get("Result_MergeLinesActive");
+    public static string Result_MergeLinesInactive => Get("Result_MergeLinesInactive");
+    public static string Result_LanguageUnavailable => Get("Result_LanguageUnavailable");
     public static string LinesWordOne => Get("Result_LinesWordOne");
     public static string LinesWordFew => Get("Result_LinesWordFew");
     public static string LinesWordMany => Get("Result_LinesWordMany");
@@ -45,20 +49,29 @@ public static class Strings
     public static string Settings_HotkeyBusy => Get("Settings_HotkeyBusy");
     public static string Settings_Language => Get("Settings_Language");
     public static string Settings_AutoLanguage => Get("Settings_AutoLanguage");
+    public static string Settings_AutoLanguageFull => Get("Settings_AutoLanguageFull");
+    public static string Ocr_LangRuEn => Get("Ocr_LangRuEn");
+    public static string Ocr_LangEn => Get("Ocr_LangEn");
     public static string Settings_AddLanguage => Get("Settings_AddLanguage");
-    public static string Settings_AddLanguageHint => Get("Settings_AddLanguageHint");
-    public static string Settings_AfterRecognition => Get("Settings_AfterRecognition");
     public static string Settings_ShowResultWindow => Get("Settings_ShowResultWindow");
     public static string Settings_MergeLines => Get("Settings_MergeLines");
     public static string Settings_EnterCopies => Get("Settings_EnterCopies");
-    public static string Settings_System => Get("Settings_System");
     public static string Settings_Autostart => Get("Settings_Autostart");
     public static string Settings_Theme => Get("Settings_Theme");
     public static string Settings_ThemeSystem => Get("Settings_ThemeSystem");
     public static string Settings_ThemeLight => Get("Settings_ThemeLight");
     public static string Settings_ThemeDark => Get("Settings_ThemeDark");
-    public static string Settings_Footer => Get("Settings_Footer");
     public static string Settings_NoLanguages => Get("Settings_NoLanguages");
+    public static string Settings_Transparency => Get("Settings_Transparency");
+
+    public static string Hotkey_Prompt => Get("Hotkey_Prompt");
+    public static string Hotkey_NeedModifier => Get("Hotkey_NeedModifier");
+    public static string Hotkey_Invalid => Get("Hotkey_Invalid");
+    public static string Hotkey_Busy => Get("Hotkey_Busy");
+
+    // Kept as an alias so the toast and result window use the same wording.
+    public static string Toast_CopiedTitle => Result_Copied;
+
     public static string FirstRunNotification(string hotkey) =>
         string.Format(Get("FirstRun_Notification"), hotkey);
 }

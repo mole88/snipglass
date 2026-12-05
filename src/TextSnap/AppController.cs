@@ -19,7 +19,7 @@ public enum AppState
 public sealed class AppController : IDisposable
 {
     private static readonly TimeSpan LoadingWindowDelay = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan CopiedFeedbackDuration = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan CopiedFeedbackDuration = TimeSpan.FromMilliseconds(420);
 
     private readonly TrayIconHost _tray;
     private readonly IOcrService _ocr;
@@ -28,6 +28,9 @@ public sealed class AppController : IDisposable
     private CaptureSession? _session;
     private ResultWindow? _resultWindow;
     private CapturedRegion? _lastRegion;
+    private OcrOutcome? _lastOutcome;
+    private Int32Rect? _lastSelection;
+    private Int32Rect? _lastWorkArea;
     private string _lastRawText = string.Empty;
     private bool _disposed;
 
@@ -103,7 +106,10 @@ public sealed class AppController : IDisposable
 #endif
 
         var settings = _settings.Settings;
-        var languageTag = settings.OcrLanguage;
+        var languageTag = LocalOcrService.NormalizeLanguageTag(settings.OcrLanguage);
+        var backdrop = CreateBackdrop(region);
+        _lastSelection = region.GlobalRect;
+        _lastWorkArea = region.Monitor.WorkArea;
 
         var viewModel = new ResultViewModel
         {
@@ -114,7 +120,7 @@ public sealed class AppController : IDisposable
 
         if (settings.ShowResultWindow)
         {
-            OpenResultWindow(region, viewModel, languageTag);
+            CreateResultWindow(region.GlobalRect, region.Monitor.WorkArea, viewModel, backdrop);
         }
 
         var outcome = await _ocr.RecognizeAsync(region.Fragment, languageTag, CancellationToken.None)
@@ -125,6 +131,7 @@ public sealed class AppController : IDisposable
             return;
         }
 
+        _lastOutcome = outcome;
         _lastRawText = outcome.IsSuccess ? RenderText(outcome, viewModel.MergeLines) : string.Empty;
 
         if (settings.ShowResultWindow)
@@ -133,19 +140,27 @@ public sealed class AppController : IDisposable
         }
         else
         {
-            HandleWithoutResultWindow(region, viewModel, outcome);
+            HandleWithoutResultWindow(region, viewModel, outcome, backdrop);
         }
     }
 
-    private void OpenResultWindow(CapturedRegion region, ResultViewModel viewModel, string? languageTag)
+    private static GlassBackdrop? CreateBackdrop(CapturedRegion region)
     {
-        CreateResultWindow(region.GlobalRect, region.Monitor.WorkArea, viewModel, languageTag);
+        try
+        {
+            return GlassBackdrop.FromSnapshot(region.Snapshot, region.Monitor.Bounds);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to prepare glass backdrop", ex);
+            return null;
+        }
     }
 
     private void CreateResultWindow(Int32Rect selectionGlobal, Int32Rect workArea,
-        ResultViewModel viewModel, string? languageTag)
+        ResultViewModel viewModel, GlassBackdrop? backdrop)
     {
-        var window = new ResultWindow(_ocr, viewModel, selectionGlobal, workArea);
+        var window = new ResultWindow(_ocr, viewModel, selectionGlobal, workArea, backdrop);
         window.CopyRequested += (_, _) => CopyAndClose();
         window.CloseRequested += (_, _) => CloseResultWindow(saveLast: true);
         window.CaptureAgainRequested += (_, _) =>
@@ -175,12 +190,15 @@ public sealed class AppController : IDisposable
             return;
         }
 
+        languageTag = string.IsNullOrWhiteSpace(languageTag) ? null : languageTag;
+
         var viewModel = _resultWindow.ViewModel;
         viewModel.State = ResultState.Loading;
 
         var outcome = await _ocr.RecognizeAsync(_lastRegion.Fragment, languageTag, CancellationToken.None)
             .ConfigureAwait(true);
 
+        _lastOutcome = outcome;
         _lastRawText = outcome.IsSuccess ? RenderText(outcome, viewModel.MergeLines) : string.Empty;
         ApplyOutcomeToWindow(outcome);
         PersistDefaultLanguage(languageTag);
@@ -188,6 +206,7 @@ public sealed class AppController : IDisposable
 
     private void PersistDefaultLanguage(string? languageTag)
     {
+        languageTag = LocalOcrService.NormalizeLanguageTag(languageTag);
         if (!string.Equals(_settings.Settings.OcrLanguage, languageTag, StringComparison.OrdinalIgnoreCase))
         {
             _settings.Update(s => s.OcrLanguage = languageTag);
@@ -220,6 +239,7 @@ public sealed class AppController : IDisposable
         viewModel.State = ResultState.Text;
         viewModel.Text = _lastRawText;
         _resultWindow.ApplyRebuiltText(_lastRawText);
+        _resultWindow.FocusEditorToEnd();
         _tray.LastResultAvailable = true;
     }
 
@@ -239,12 +259,16 @@ public sealed class AppController : IDisposable
         TextFormatter.Format(outcome.Lines,
             merge ? TextLayoutMode.MergeLines : TextLayoutMode.AsOnScreen);
 
-    private void HandleWithoutResultWindow(CapturedRegion region, ResultViewModel viewModel, OcrOutcome outcome)
+    private void HandleWithoutResultWindow(CapturedRegion region, ResultViewModel viewModel, OcrOutcome outcome,
+        GlassBackdrop? backdrop)
     {
         if (!outcome.HasText)
         {
-            var message = outcome.IsError ? outcome.ErrorMessage : Resources.Strings.Result_NotFound;
-            ToastWindow.Show(region.GlobalRect, region.Monitor.WorkArea, message ?? string.Empty);
+            var title = outcome.IsError
+                ? (outcome.ErrorMessage ?? Resources.Strings.CaptureErrorTitle)
+                : Resources.Strings.Result_NotFound;
+            ToastWindow.Show(region.GlobalRect, region.Monitor.WorkArea, title, null,
+                outcome.IsError ? ToastKind.Error : ToastKind.Warning, backdrop);
             EndScenario();
             return;
         }
@@ -253,12 +277,19 @@ public sealed class AppController : IDisposable
         if (ClipboardService.TrySetText(text))
         {
             _tray.LastResultAvailable = true;
-            var preview = text.Length > 40 ? text[..40] + "…" : text;
-            ToastWindow.Show(region.GlobalRect, region.Monitor.WorkArea, $"✓ Скопировано · {preview}");
+            var preview = text.Replace("\r\n", " ").Replace('\n', ' ').Trim();
+            if (preview.Length > 48)
+            {
+                preview = preview[..48] + "…";
+            }
+
+            ToastWindow.Show(region.GlobalRect, region.Monitor.WorkArea,
+                Resources.Strings.Toast_CopiedTitle, preview, ToastKind.Success, backdrop);
         }
         else
         {
-            ToastWindow.Show(region.GlobalRect, region.Monitor.WorkArea, Resources.Strings.Result_CopyFailed);
+            ToastWindow.Show(region.GlobalRect, region.Monitor.WorkArea,
+                Resources.Strings.Result_CopyFailed, null, ToastKind.Error, backdrop);
         }
 
         EndScenario();
@@ -274,6 +305,7 @@ public sealed class AppController : IDisposable
         var text = _resultWindow.ViewModel.Text;
         if (!ClipboardService.TrySetText(text))
         {
+            _resultWindow.ResetCopying();
             MessageBox.Show(Resources.Strings.Result_CopyFailed, Resources.Strings.Result_Title,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -309,18 +341,26 @@ public sealed class AppController : IDisposable
             return;
         }
 
+        var mergeDefault = _settings.Settings.MergeLinesDefault;
+        if (_lastOutcome is { IsSuccess: true })
+        {
+            _lastRawText = RenderText(_lastOutcome, mergeDefault);
+        }
+
         var viewModel = new ResultViewModel
         {
-            MergeLines = _settings.Settings.MergeLinesDefault,
+            MergeLines = mergeDefault,
             EnterCopies = _settings.Settings.EnterCopies,
-            SelectedLanguageTag = _settings.Settings.OcrLanguage,
+            SelectedLanguageTag = LocalOcrService.NormalizeLanguageTag(_settings.Settings.OcrLanguage),
+            CanChangeLanguage = false,
+            Outcome = _lastOutcome,
             Text = _lastRawText,
             State = string.IsNullOrEmpty(_lastRawText) ? ResultState.NotFound : ResultState.Text
         };
 
-        var workArea = _lastRegion?.Monitor.WorkArea ?? PrimaryWorkArea();
-        var selection = _lastRegion?.GlobalRect ?? workArea;
-        CreateResultWindow(selection, workArea, viewModel, _settings.Settings.OcrLanguage);
+        var workArea = _lastWorkArea ?? PrimaryWorkArea();
+        var selection = _lastSelection ?? workArea;
+        CreateResultWindow(selection, workArea, viewModel, GlassBackdrop.TryCapture(selection));
         _resultWindow?.ApplyRebuiltText(_lastRawText);
     }
 

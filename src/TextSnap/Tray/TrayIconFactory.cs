@@ -34,6 +34,57 @@ internal static class TrayIconFactory
         return LoadAsIcon(png);
     }
 
+    public static ImageSource CreateAppIcon()
+    {
+        const int iconSize = 64;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            var bg = new LinearGradientBrush(
+                System.Windows.Media.Color.FromRgb(0x00, 0x78, 0xD4),
+                System.Windows.Media.Color.FromRgb(0x00, 0x5A, 0x9E),
+                new Point(0, 0),
+                new Point(1, 1));
+            bg.Freeze();
+            dc.DrawRoundedRectangle(bg, null, new Rect(4, 4, iconSize - 8, iconSize - 8), 12, 12);
+
+            var fg = Brushes.White;
+            var pen = new Pen(fg, 3.6)
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round
+            };
+            pen.Freeze();
+
+            const double inset = 15;
+            const double arm = 10;
+            double s = iconSize;
+            dc.DrawLine(pen, new Point(inset, inset), new Point(inset + arm, inset));
+            dc.DrawLine(pen, new Point(inset, inset), new Point(inset, inset + arm));
+            dc.DrawLine(pen, new Point(s - inset, inset), new Point(s - inset - arm, inset));
+            dc.DrawLine(pen, new Point(s - inset, inset), new Point(s - inset, inset + arm));
+            dc.DrawLine(pen, new Point(inset, s - inset), new Point(inset + arm, s - inset));
+            dc.DrawLine(pen, new Point(inset, s - inset), new Point(inset, s - inset - arm));
+            dc.DrawLine(pen, new Point(s - inset, s - inset), new Point(s - inset - arm, s - inset));
+            dc.DrawLine(pen, new Point(s - inset, s - inset), new Point(s - inset, s - inset - arm));
+
+            var text = new FormattedText(
+                "T",
+                System.Globalization.CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                26,
+                fg,
+                1.0);
+            dc.DrawText(text, new Point((s - text.Width) / 2, (s - text.Height) / 2 - 0.5));
+        }
+
+        var bitmap = new RenderTargetBitmap(iconSize, iconSize, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
     private static byte[] RenderPng(System.Windows.Media.Color color)
     {
         var visual = new DrawingVisual();

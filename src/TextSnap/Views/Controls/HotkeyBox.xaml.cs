@@ -1,8 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
+using System.Windows.Threading;
 using TextSnap.Models;
+using TextSnap.Resources;
 
 namespace TextSnap.Views.Controls;
 
@@ -16,15 +17,24 @@ public partial class HotkeyBox : UserControl
         (HotkeyModifiers.Shift, "Shift")
     ];
 
+    private readonly DispatcherTimer _errorTimer;
     private Hotkey _hotkey = Hotkey.Default;
     private bool _isRecording;
+    private bool _showingError;
 
     public HotkeyBox()
     {
         InitializeComponent();
+
+        _errorTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };
+        _errorTimer.Tick += (_, _) => ClearError();
+
         RenderChips();
+        UpdateVisualState();
         PreviewKeyDown += OnPreviewKeyDown;
         LostKeyboardFocus += (_, _) => StopRecording(cancel: true);
+        MouseEnter += (_, _) => UpdateVisualState();
+        MouseLeave += (_, _) => UpdateVisualState();
     }
 
     public event EventHandler<Hotkey>? HotkeyChanged;
@@ -41,7 +51,38 @@ public partial class HotkeyBox : UserControl
         }
     }
 
-    private void OnClicked(object sender, MouseButtonEventArgs e)    {
+    /// <summary>Briefly shows a short error in place of the keys.</summary>
+    public void ShowError(string message)
+    {
+        _showingError = true;
+        ChipsPanel.Visibility = Visibility.Collapsed;
+        PromptText.Visibility = Visibility.Visible;
+        PromptText.Text = message;
+        UpdateVisualState();
+        _errorTimer.Stop();
+        _errorTimer.Start();
+    }
+
+    private void ClearError()
+    {
+        _errorTimer.Stop();
+        if (!_showingError)
+        {
+            return;
+        }
+
+        _showingError = false;
+        if (!_isRecording)
+        {
+            PromptText.Visibility = Visibility.Collapsed;
+            ChipsPanel.Visibility = Visibility.Visible;
+        }
+
+        UpdateVisualState();
+    }
+
+    private void OnClicked(object sender, MouseButtonEventArgs e)
+    {
         e.Handled = true;
         StartRecording();
     }
@@ -53,12 +94,12 @@ public partial class HotkeyBox : UserControl
             return;
         }
 
+        ClearError();
         _isRecording = true;
         Focus();
         Keyboard.Focus(this);
-        ChipsPanel.Visibility = Visibility.Collapsed;
-        PromptText.Visibility = Visibility.Visible;
-        PromptText.Text = "Нажмите сочетание…";
+        ShowPrompt(Strings.Hotkey_Prompt);
+        UpdateVisualState();
         RecordingStarted?.Invoke(this, EventArgs.Empty);
     }
 
@@ -73,9 +114,46 @@ public partial class HotkeyBox : UserControl
         PromptText.Visibility = Visibility.Collapsed;
         ChipsPanel.Visibility = Visibility.Visible;
         RenderChips();
+        UpdateVisualState();
         if (cancel)
         {
             RecordingCancelled?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void ShowPrompt(string text)
+    {
+        ChipsPanel.Visibility = Visibility.Collapsed;
+        PromptText.Visibility = Visibility.Visible;
+        PromptText.Text = text;
+    }
+
+    private void UpdateVisualState()
+    {
+        if (_showingError)
+        {
+            Root.SetResourceReference(Border.BorderBrushProperty, "GlassDangerBrush");
+            Root.Background = System.Windows.Media.Brushes.Transparent;
+            PromptText.SetResourceReference(TextBlock.ForegroundProperty, "GlassDangerBrush");
+            return;
+        }
+
+        if (_isRecording)
+        {
+            Root.SetResourceReference(Border.BorderBrushProperty, "GlassAccentBrush");
+            Root.Background = System.Windows.Media.Brushes.Transparent;
+            PromptText.SetResourceReference(TextBlock.ForegroundProperty, "GlassAccentBrush");
+            return;
+        }
+
+        Root.BorderBrush = System.Windows.Media.Brushes.Transparent;
+        if (IsMouseOver)
+        {
+            Root.SetResourceReference(Border.BackgroundProperty, "GlassControlBrush");
+        }
+        else
+        {
+            Root.Background = System.Windows.Media.Brushes.Transparent;
         }
     }
 
@@ -83,6 +161,12 @@ public partial class HotkeyBox : UserControl
     {
         if (!_isRecording)
         {
+            if (e.Key is Key.Enter or Key.Return or Key.Space)
+            {
+                e.Handled = true;
+                StartRecording();
+            }
+
             return;
         }
 
@@ -95,42 +179,53 @@ public partial class HotkeyBox : UserControl
 
         // Alt combos arrive as Key.System; PrintScreen surfaces on KeyUp (handled in OnPreviewKeyUp).
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
-            or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.System or Key.None)
+        if (IsModifierKey(key) || key is Key.System or Key.None)
         {
             e.Handled = true;
             UpdateChipsFromModifiers();
             return;
         }
 
-        var modifiers = ReadModifiers();
-        var candidate = new Hotkey(modifiers, key);
+        var candidate = new Hotkey(ReadModifiers(), key);
+        e.Handled = true;
         if (!HotkeyFormatter.IsValid(candidate))
         {
-            PromptText.Text = HotkeyFormatter.RequiresModifier(key)
-                ? "Добавьте модификатор (Ctrl, Alt, Shift или Win)"
-                : "Недопустимое сочетание";
-            e.Handled = true;
+            ShowPrompt(HotkeyFormatter.RequiresModifier(key) ? Strings.Hotkey_NeedModifier : Strings.Hotkey_Invalid);
             return;
         }
 
-        e.Handled = true;
         Commit(candidate);
     }
 
     protected override void OnPreviewKeyUp(KeyEventArgs e)
     {
         base.OnPreviewKeyUp(e);
-        if (_isRecording && e.Key == Key.Snapshot)
+        if (!_isRecording)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Snapshot)
         {
             var candidate = new Hotkey(ReadModifiers(), Key.Snapshot);
             if (HotkeyFormatter.IsValid(candidate))
             {
                 e.Handled = true;
                 Commit(candidate);
+                return;
             }
         }
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (IsModifierKey(key) || key == Key.System)
+        {
+            UpdateChipsFromModifiers();
+        }
     }
+
+    private static bool IsModifierKey(Key key) =>
+        key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
+            or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin;
 
     private void Commit(Hotkey candidate)
     {
@@ -152,49 +247,76 @@ public partial class HotkeyBox : UserControl
 
     private void UpdateChipsFromModifiers()
     {
-        var modifiers = ReadModifiers();
-        ChipsPanel.Children.Clear();
-        foreach (var (flag, label) in ModifierChips)
+        var labels = GetModifierLabels(ReadModifiers());
+        if (labels.Count == 0)
         {
-            if (modifiers.HasFlag(flag))
-            {
-                ChipsPanel.Children.Add(CreateChip(label));
-            }
+            ShowPrompt(Strings.Hotkey_Prompt);
+            return;
         }
+
+        labels.Add("…");
+        BuildChips(labels);
+        ChipsPanel.Visibility = Visibility.Visible;
+        PromptText.Visibility = Visibility.Collapsed;
     }
 
     private void RenderChips()
     {
-        ChipsPanel.Children.Clear();
+        var labels = GetModifierLabels(_hotkey.Modifiers);
+        if (_hotkey.Key != Key.None)
+        {
+            labels.Add(HotkeyFormatter.FormatKey(_hotkey.Key));
+        }
+
+        BuildChips(labels);
+    }
+
+    private static List<string> GetModifierLabels(HotkeyModifiers modifiers)
+    {
+        var labels = new List<string>(5);
         foreach (var (flag, label) in ModifierChips)
         {
-            if (_hotkey.Modifiers.HasFlag(flag))
+            if (modifiers.HasFlag(flag))
             {
-                ChipsPanel.Children.Add(CreateChip(label));
+                labels.Add(label);
             }
         }
 
-        if (_hotkey.Key != Key.None)
+        return labels;
+    }
+
+    private void BuildChips(IReadOnlyList<string> labels)
+    {
+        ChipsPanel.Children.Clear();
+        for (var i = 0; i < labels.Count; i++)
         {
-            ChipsPanel.Children.Add(CreateChip(HotkeyFormatter.FormatKey(_hotkey.Key)));
+            ChipsPanel.Children.Add(CreateChip(labels[i], i > 0));
         }
     }
 
-    private static Border CreateChip(string text)
+    private static Border CreateChip(string text, bool spaced)
     {
-        var border = new Border
+        var label = new TextBlock
         {
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(8, 2, 8, 2),
-            Margin = new Thickness(0, 0, 4, 0),
-            Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"],
-            Child = new TextBlock
-            {
-                Text = text,
-                FontSize = 12,
-                Foreground = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"]
-            }
+            Text = text,
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
         };
-        return border;
+        label.SetResourceReference(TextBlock.ForegroundProperty,
+            text == "…" ? "GlassTextSecondaryBrush" : "GlassTextPrimaryBrush");
+        label.SetResourceReference(EffectProperty, "GlassTextShadowEffect");
+
+        var chip = new Border
+        {
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(8, 3, 8, 3),
+            Margin = new Thickness(spaced ? 4 : 0, 0, 0, 0),
+            BorderThickness = new Thickness(1),
+            Child = label
+        };
+        chip.SetResourceReference(Border.BackgroundProperty, "GlassControlBrush");
+        chip.SetResourceReference(Border.BorderBrushProperty, "GlassControlRimBrush");
+        return chip;
     }
 }
