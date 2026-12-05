@@ -1,84 +1,50 @@
-# TextSnap
+<div align="center">
 
-Фоновая утилита для Windows: по горячей клавише выделите область экрана — текст распознаётся локально (OCR) и копируется в буфер обмена.
+<img src="docs/assets/logo.png" width="88" alt="">
 
-- Мгновенно · незаметно · локально (никакой сети) · минималистично
-- Работает в трее, по умолчанию hotkey **Win+Shift+Q**
-- Встроенная локальная нейросетевая модель **PP-OCRv5** (`ONNX Runtime`): корректно распознаёт смешанный русский и английский текст за один проход без установки языковых пакетов Windows
+# Snipglass
 
-## Требования
+Snip any text off your screen.<br>
+Offline, in one keystroke.
 
-- Windows 10 1809+ или Windows 11 (x64)
-- .NET 10 Runtime — для `framework-dependent` сборки (или используйте `self-contained`)
+[Download for Windows](https://github.com/mole88/snipglass/releases/latest) &nbsp;·&nbsp; [Русский](README.ru.md)
 
-## Сборка
+<br>
 
-```bash
-dotnet build
-dotnet test
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.webp">
+  <img src="docs/assets/demo-light.webp" width="820" alt="Win+Shift+Q, select an area, press Enter: the text is in the clipboard">
+</picture>
 
-## Публикация
+</div>
 
-Два профиля в `src/TextSnap/Properties/PublishProfiles/`:
+<br>
 
-```bash
-# Требует установленный .NET 10 Runtime, меньше размер, single-file + ReadyToRun
-dotnet publish src/TextSnap/TextSnap.csproj -p:PublishProfile=framework-dependent
+Press <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>, drag over any text, press <kbd>Enter</kbd>. It's in your clipboard.
 
-# Самодостаточная сборка, не требует установки .NET
-dotnet publish src/TextSnap/TextSnap.csproj -p:PublishProfile=self-contained
-```
+- **Private.** Recognition runs on your PC. No network, no account, no telemetry.
+- **Bilingual.** English and Russian, even mixed in one line, without language packs.
+- **Quiet.** Lives in the tray and idles in Windows efficiency mode.
 
-Результат: `src/TextSnap/bin/Publish/<profile>/TextSnap.exe`.
+## Install
 
-## Запуск
+[Download](https://github.com/mole88/snipglass/releases/latest) `Snipglass-win-Setup.exe`. It installs for your user only and keeps itself up to date.
+Prefer no installer? Take `Snipglass-win-Portable.zip`.
 
-Запустите `TextSnap.exe`. Приложение появится только в трее (без окон).
+Windows 10 1809 or later, x64 or ARM64.
 
-- **ЛКМ** по иконке — сразу захват области
-- **ПКМ** — меню: Распознать область, Последний результат, Настройки, Выход
-- **Win+Shift+Q** — захват с клавиатуры
+## Use
 
-Выделите область мышью → рядом появится окно с распознанным текстом → `Enter` копирует и закрывает, `Shift+Enter` — перенос строки, `Esc` — закрыть без копирования.
+| | |
+|---|---|
+| <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>Q</kbd> | Select an area |
+| <kbd>Enter</kbd> | Copy and close |
+| <kbd>Shift</kbd> <kbd>Enter</kbd> | New line |
+| <kbd>Esc</kbd> | Close without copying |
 
-## Языки распознавания
+Click the tray icon to capture, right-click it for settings.
+Need another language? Snipglass also uses any Windows OCR language installed on your PC.
 
-Русский и английский работают **из коробки** в режиме **Авто (Русский + English)** благодаря встроенным моделям `PP-OCRv5` (`cyrillic` и `latin`) — ничего дополнительно скачивать или настраивать не требуется.
+<br>
 
-Для дополнительных языков (немецкий, японский, китайский и др.) TextSnap автоматически подхватывает установленные языковые пакеты `Windows.Media.Ocr`:
-
-1. **Параметры → Время и язык → Язык и регион → добавить язык**, затем в свойствах языка выберите «Оптическое распознавание символов».
-2. Или PowerShell **от администратора**:
-
-   ```powershell
-   Add-WindowsCapability -Online -Name "Language.OCR~~~ja-JP~0.0.1.0"
-   ```
-
-Доступные модели и языки отображаются в настройках TextSnap («Язык распознавания») и в переключателе окна результата.
-
-## Настройки
-
-Открываются из меню трея или при повторном запуске `TextSnap.exe` (single instance).
-
-- Горячая клавиша (клик по полю и запись нового сочетания, «Сбросить» — Win+Shift+Q)
-- Язык распознавания (Авто = язык ОС)
-- Показывать окно редактирования (выкл — текст сразу копируется, показывается короткий тост)
-- Объединять строки по умолчанию
-- Enter копирует (или Ctrl+Enter, если включить перенос строки)
-- Запуск при входе в Windows
-- Тема: Системная / Светлая / Тёмная
-
-Настройки хранятся в `%APPDATA%\TextSnap\settings.json`, лог ошибок — в `%LOCALAPPDATA%\TextSnap\logs\`.
-
-## Приватность
-
-Изображения и текст не сохраняются на диск (кроме Debug-сборок, где фрагмент пишется в `%TEMP%\TextSnap\` для проверки точности выреза). Никаких сетевых запросов и телеметрии.
-
-## Структура решения
-
-```
-TextSnap.sln
-src/TextSnap/          приложение (WPF)
-tests/TextSnap.Tests/  юнит-тесты (xUnit)
-```
+<sub>[MIT License](LICENSE) · OCR by [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv5 on ONNX Runtime · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Build from source](CONTRIBUTING.md)</sub>
