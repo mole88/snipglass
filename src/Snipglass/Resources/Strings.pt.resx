@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Snipglass</value>
+  </data>
+  <data name="Tray_ToolTipFormat" xml:space="preserve">
+    <value>Snipglass — {0}</value>
+  </data>
+  <data name="Menu_Exit" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="Menu_Capture" xml:space="preserve">
+    <value>Capturar texto</value>
+  </data>
+  <data name="Menu_LastResult" xml:space="preserve">
+    <value>Último resultado</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>Configurações…</value>
+  </data>
+  <data name="Menu_UpdateReady" xml:space="preserve">
+    <value>Reiniciar para v{0}</value>
+  </data>
+  <data name="Overlay_HintAction" xml:space="preserve">
+    <value>Selecione uma área com texto</value>
+  </data>
+  <data name="Capture_ErrorTitle" xml:space="preserve">
+    <value>Erro de captura</value>
+  </data>
+  <data name="Capture_DebugSaved" xml:space="preserve">
+    <value>Trecho salvo: {0}</value>
+  </data>
+  <data name="Capture_DebugFolder" xml:space="preserve">
+    <value>%TEMP%\Snipglass</value>
+  </data>
+  <data name="Result_Title" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="Result_Recognizing" xml:space="preserve">
+    <value>Reconhecendo…</value>
+  </data>
+  <data name="Result_NotFound" xml:space="preserve">
+    <value>Nenhum texto encontrado</value>
+  </data>
+  <data name="Result_CaptureAgain" xml:space="preserve">
+    <value>Capturar novamente</value>
+  </data>
+  <data name="Result_Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Result_Copied" xml:space="preserve">
+    <value>Copiado</value>
+  </data>
+  <data name="Result_Close" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="Result_MergeLines" xml:space="preserve">
+    <value>Unir linhas</value>
+  </data>
+  <data name="Result_Language" xml:space="preserve">
+    <value>Idioma de OCR</value>
+  </data>
+  <data name="Result_LinesWordOne" xml:space="preserve">
+    <value>linha</value>
+  </data>
+  <data name="Result_LinesWordFew" xml:space="preserve">
+    <value>linhas</value>
+  </data>
+  <data name="Result_LinesWordMany" xml:space="preserve">
+    <value>linhas</value>
+  </data>
+  <data name="Result_CharsWordOne" xml:space="preserve">
+    <value>caractere</value>
+  </data>
+  <data name="Result_CharsWordFew" xml:space="preserve">
+    <value>caracteres</value>
+  </data>
+  <data name="Result_CharsWordMany" xml:space="preserve">
+    <value>caracteres</value>
+  </data>
+  <data name="Result_OpenLanguageSettings" xml:space="preserve">
+    <value>Idiomas do sistema</value>
+  </data>
+  <data name="Result_CopyFailed" xml:space="preserve">
+    <value>Não foi possível copiar para a área de transferência. Tente novamente.</value>
+  </data>
+  <data name="Result_CopyShortcutEnter" xml:space="preserve">
+    <value>⏎</value>
+  </data>
+  <data name="Result_CopyShortcutCtrlEnter" xml:space="preserve">
+    <value>Ctrl+⏎</value>
+  </data>
+  <data name="Result_MergeLinesActive" xml:space="preserve">
+    <value>Unir linhas: ativado</value>
+  </data>
+  <data name="Result_MergeLinesInactive" xml:space="preserve">
+    <value>Unir linhas: desativado</value>
+  </data>
+  <data name="Result_LanguageUnavailable" xml:space="preserve">
+    <value>O idioma só pode ser alterado logo após a captura</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Settings_Hotkey" xml:space="preserve">
+    <value>Atalho</value>
+  </data>
+  <data name="Settings_Reset" xml:space="preserve">
+    <value>Redefinir</value>
+  </data>
+  <data name="Settings_HotkeyBusy" xml:space="preserve">
+    <value>Atalho em uso por outro aplicativo</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Idioma OCR</value>
+  </data>
+  <data name="Settings_AutoLanguage" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Settings_AutoLanguageFormat" xml:space="preserve">
+    <value>Auto ({0})</value>
+  </data>
+  <data name="Ocr_LangRuEn" xml:space="preserve">
+    <value>Cirílico + Inglês</value>
+  </data>
+  <data name="Ocr_LangLatin" xml:space="preserve">
+    <value>Latino (PT, EN, ES…)</value>
+  </data>
+  <data name="Ocr_LangCjk" xml:space="preserve">
+    <value>Chinês e japonês</value>
+  </data>
+  <data name="Ocr_LangKorean" xml:space="preserve">
+    <value>Coreano + Inglês</value>
+  </data>
+  <data name="Settings_AddLanguage" xml:space="preserve">
+    <value>Adicionar idioma</value>
+  </data>
+  <data name="Settings_ShowResultWindow" xml:space="preserve">
+    <value>Mostrar janela de resultado</value>
+  </data>
+  <data name="Settings_MergeLines" xml:space="preserve">
+    <value>Unir linhas</value>
+  </data>
+  <data name="Settings_EnterCopies" xml:space="preserve">
+    <value>Enter copia o texto</value>
+  </data>
+  <data name="Settings_Autostart" xml:space="preserve">
+    <value>Iniciar com o Windows</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Escuro</value>
+  </data>
+  <data name="Settings_UiLanguage" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="Settings_UiLanguageAuto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Settings_NoLanguages" xml:space="preserve">
+    <value>Nenhum idioma OCR instalado</value>
+  </data>
+  <data name="Settings_Transparency" xml:space="preserve">
+    <value>Transparência</value>
+  </data>
+  <data name="FirstRun_Notification" xml:space="preserve">
+    <value>O Snipglass está na bandeja. Pressione {0} para capturar texto da tela</value>
+  </data>
+  <data name="Hotkey_Prompt" xml:space="preserve">
+    <value>Pressione um atalho…</value>
+  </data>
+  <data name="Hotkey_NeedModifier" xml:space="preserve">
+    <value>Adicione Ctrl, Alt, Shift ou Win</value>
+  </data>
+  <data name="Hotkey_Invalid" xml:space="preserve">
+    <value>Atalho inválido</value>
+  </data>
+  <data name="Hotkey_Busy" xml:space="preserve">
+    <value>Em uso</value>
+  </data>
+  <data name="Hotkey_BusyNotification" xml:space="preserve">
+    <value>O atalho {0} já está sendo usado por outro aplicativo.</value>
+  </data>
+  <data name="Ocr_Failed" xml:space="preserve">
+    <value>Não foi possível reconhecer o texto.</value>
+  </data>
+  <data name="Ocr_LanguageNotInstalled" xml:space="preserve">
+    <value>Nenhum idioma OCR instalado.</value>
+  </data>
+  <data name="Ocr_LanguageNotInstalledFormat" xml:space="preserve">
+    <value>O idioma OCR {0} não está instalado.</value>
+  </data>
+</root>

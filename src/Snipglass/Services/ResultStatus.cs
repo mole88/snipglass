@@ -13,6 +13,11 @@ public static class ResultStatus
     {
         var abs = Math.Abs(count);
         var lang = (culture ?? Strings.Culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
+        if (lang == "fr")
+        {
+            return abs <= 1 ? one : many;
+        }
+
         if (lang is not ("ru" or "uk" or "be" or "sr" or "hr" or "bs"))
         {
             return abs == 1 ? one : many;

@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Snipglass.Models;
+using Snipglass.Resources;
 using Snipglass.Services;
 using Snipglass.Tray;
 using Snipglass.ViewModels;
@@ -14,6 +16,7 @@ using Wpf.Ui.Markup;
 
 namespace Snipglass.Tests;
 
+[Collection("Localization")]
 public class UiSmokeTests
 {
     private static readonly string[] RequiredGlassKeys =
@@ -323,6 +326,60 @@ public class UiSmokeTests
             var appIcon = TrayIconFactory.CreateAppIcon();
             Assert.NotNull(appIcon);
             Assert.True(appIcon.Width > 0 && appIcon.Height > 0);
+        });
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ru")]
+    [InlineData("de")]
+    [InlineData("es")]
+    [InlineData("fr")]
+    [InlineData("pt")]
+    [InlineData("zh-Hans")]
+    [InlineData("ja")]
+    [InlineData("ko")]
+    public void Windows_lay_out_cleanly_in_every_ui_language(string uiLanguage)
+    {
+        RunOnSta(() =>
+        {
+            var prevStringsCulture = Strings.Culture;
+            var prevThreadCulture = Thread.CurrentThread.CurrentUICulture;
+            var prevDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
+
+            try
+            {
+                LocalizationService.Apply(uiLanguage);
+                GlassPalette.Apply(false);
+                var ocr = new StubOcrService();
+                var work = new Int32Rect(0, 0, 1920, 1040);
+                var backdrop = new GlassBackdrop(SolidBitmap(192, 108), new Int32Rect(0, 0, 1920, 1080));
+
+                var settingsVm = new SettingsViewModel(new SettingsService(), ocr, new AutostartService());
+                var hotkeys = new HotkeyService();
+                using var theme = new ThemeService();
+                var settingsWindow = new SettingsWindow(settingsVm, hotkeys, theme);
+                var settingsContent = Assert.IsAssignableFrom<FrameworkElement>(settingsWindow.Content);
+                settingsContent.Measure(new Size(settingsWindow.Width, 900));
+                Assert.InRange(settingsContent.DesiredSize.Width, 250, settingsWindow.Width + 1);
+                Assert.InRange(settingsContent.DesiredSize.Height, 250, 680);
+                settingsWindow.Close();
+                hotkeys.Dispose();
+
+                var resultVm = new ResultViewModel { State = ResultState.Text, Text = "Sample text" };
+                var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(100, 100, 300, 150), work, backdrop);
+                var resultContent = Assert.IsAssignableFrom<FrameworkElement>(resultWindow.Content);
+                resultContent.Measure(new Size(resultWindow.Width, 800));
+                Assert.InRange(resultContent.DesiredSize.Width, 150, resultWindow.Width + 1);
+                Assert.InRange(resultContent.DesiredSize.Height, 80, 400);
+                resultWindow.Close();
+            }
+            finally
+            {
+                Strings.Culture = prevStringsCulture;
+                Thread.CurrentThread.CurrentUICulture = prevThreadCulture;
+                CultureInfo.DefaultThreadCurrentUICulture = prevDefaultCulture;
+            }
         });
     }
 

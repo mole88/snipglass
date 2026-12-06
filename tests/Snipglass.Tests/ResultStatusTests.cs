@@ -70,4 +70,36 @@ public class ResultStatusTests
             Strings.Culture = previous;
         }
     }
+
+    [Theory]
+    [InlineData(0, "ligne")]
+    [InlineData(1, "ligne")]
+    [InlineData(2, "lignes")]
+    public void French_plural_rules(int count, string expected)
+    {
+        var fr = CultureInfo.GetCultureInfo("fr-FR");
+        Assert.Equal(expected, ResultStatus.Plural(count, "ligne", "lignes", "lignes", fr));
+    }
+
+    [Theory]
+    [InlineData("de", "2 Zeilen · 56 Zeichen")]
+    [InlineData("es", "2 líneas · 56 caracteres")]
+    [InlineData("fr", "2 lignes · 56 caractères")]
+    [InlineData("pt", "2 linhas · 56 caracteres")]
+    [InlineData("zh-Hans", "2 行 · 56 字符")]
+    [InlineData("ja", "2 行 · 56 文字")]
+    [InlineData("ko", "2 줄 · 56 자")]
+    public void Build_formats_localized_status_lines(string cultureTag, string expected)
+    {
+        var previous = Strings.Culture;
+        try
+        {
+            Strings.Culture = CultureInfo.GetCultureInfo(cultureTag);
+            Assert.Equal(expected, ResultStatus.Build(2, 56));
+        }
+        finally
+        {
+            Strings.Culture = previous;
+        }
+    }
 }

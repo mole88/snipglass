@@ -126,4 +126,41 @@ public class TextFormatterTests
         // b.Top(34)-a.Bottom(20)=14 -> join; c.Top(70)-b.Bottom(54)=16 -> split
         Assert.Equal("a b\r\nc", TextFormatter.MergeLines(lines));
     }
+
+    [Fact]
+    public void MergeLines_joins_chinese_and_japanese_without_spaces()
+    {
+        var zh = new[]
+        {
+            Line("欢迎使用", 0, 20),
+            Line("离线识别", 22, 42)
+        };
+        Assert.Equal("欢迎使用离线识别", TextFormatter.MergeLines(zh));
+
+        var ja = new[]
+        {
+            Line("画面のテキストを", 0, 20),
+            Line("認識します", 22, 42)
+        };
+        Assert.Equal("画面のテキストを認識します", TextFormatter.MergeLines(ja));
+    }
+
+    [Fact]
+    public void MergeLines_keeps_spaces_for_korean_and_mixed_cjk_english()
+    {
+        var ko = new[]
+        {
+            Line("화면의 텍스트를", 0, 20),
+            Line("인식합니다", 22, 42)
+        };
+        Assert.Equal("화면의 텍스트를 인식합니다", TextFormatter.MergeLines(ko));
+
+        var mixed = new[]
+        {
+            Line("欢迎使用", 0, 20),
+            Line("Snipglass", 22, 42),
+            Line("识别工具", 44, 64)
+        };
+        Assert.Equal("欢迎使用 Snipglass 识别工具", TextFormatter.MergeLines(mixed));
+    }
 }

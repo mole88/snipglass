@@ -10,7 +10,11 @@ public sealed record OcrModelPaths(
     string CyrillicRecModelPath,
     string CyrillicDictPath,
     string LatinRecModelPath,
-    string LatinDictPath);
+    string LatinDictPath,
+    string CjkRecModelPath,
+    string CjkDictPath,
+    string KoreanRecModelPath,
+    string KoreanDictPath);
 
 public static class OcrModelStore
 {
@@ -20,6 +24,10 @@ public static class OcrModelStore
     public const string CyrillicDictFile = "ppocrv5_cyrillic_dict.txt";
     public const string LatinRecModelFile = "latin_PP-OCRv5_rec_mobile_infer.onnx";
     public const string LatinDictFile = "ppocrv5_latin_dict.txt";
+    public const string CjkRecModelFile = "ch_PP-OCRv5_rec_mobile.onnx";
+    public const string CjkDictFile = "ppocrv5_dict.txt";
+    public const string KoreanRecModelFile = "korean_PP-OCRv5_rec_mobile.onnx";
+    public const string KoreanDictFile = "ppocrv5_korean_dict.txt";
 
     private static readonly string[] RequiredFiles =
     [
@@ -28,7 +36,11 @@ public static class OcrModelStore
         CyrillicRecModelFile,
         CyrillicDictFile,
         LatinRecModelFile,
-        LatinDictFile
+        LatinDictFile,
+        CjkRecModelFile,
+        CjkDictFile,
+        KoreanRecModelFile,
+        KoreanDictFile
     ];
 
     private static readonly object Sync = new();
@@ -91,7 +103,11 @@ public static class OcrModelStore
         Path.Combine(dir, CyrillicRecModelFile),
         Path.Combine(dir, CyrillicDictFile),
         Path.Combine(dir, LatinRecModelFile),
-        Path.Combine(dir, LatinDictFile));
+        Path.Combine(dir, LatinDictFile),
+        Path.Combine(dir, CjkRecModelFile),
+        Path.Combine(dir, CjkDictFile),
+        Path.Combine(dir, KoreanRecModelFile),
+        Path.Combine(dir, KoreanDictFile));
 
     private static bool AllPresent(OcrModelPaths paths) =>
         IsValidFile(paths.DetModelPath) &&
@@ -99,7 +115,11 @@ public static class OcrModelStore
         IsValidFile(paths.CyrillicRecModelPath) &&
         IsValidFile(paths.CyrillicDictPath) &&
         IsValidFile(paths.LatinRecModelPath) &&
-        IsValidFile(paths.LatinDictPath);
+        IsValidFile(paths.LatinDictPath) &&
+        IsValidFile(paths.CjkRecModelPath) &&
+        IsValidFile(paths.CjkDictPath) &&
+        IsValidFile(paths.KoreanRecModelPath) &&
+        IsValidFile(paths.KoreanDictPath);
 
     private static bool HasAllFiles(string dir) =>
         Directory.Exists(dir) && RequiredFiles.All(f => IsValidFile(Path.Combine(dir, f)));

@@ -175,14 +175,20 @@
   <data name="Settings_AutoLanguage" xml:space="preserve">
     <value>Авто</value>
   </data>
-  <data name="Settings_AutoLanguageFull" xml:space="preserve">
-    <value>Авто (Русский + English)</value>
+  <data name="Settings_AutoLanguageFormat" xml:space="preserve">
+    <value>Авто ({0})</value>
   </data>
   <data name="Ocr_LangRuEn" xml:space="preserve">
-    <value>Русский + English</value>
+    <value>Кириллица + English</value>
   </data>
-  <data name="Ocr_LangEn" xml:space="preserve">
-    <value>English</value>
+  <data name="Ocr_LangLatin" xml:space="preserve">
+    <value>Европейские (Latin)</value>
+  </data>
+  <data name="Ocr_LangCjk" xml:space="preserve">
+    <value>Китайский и японский</value>
+  </data>
+  <data name="Ocr_LangKorean" xml:space="preserve">
+    <value>Корейский + English</value>
   </data>
   <data name="Settings_AddLanguage" xml:space="preserve">
     <value>Добавить язык</value>

@@ -3,6 +3,7 @@ using Snipglass.ViewModels;
 
 namespace Snipglass.Tests;
 
+[Collection("Localization")]
 public class ViewModelTests
 {
     [Fact]

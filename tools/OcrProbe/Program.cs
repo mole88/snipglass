@@ -18,7 +18,7 @@ internal static class Program
         image.Freeze();
 
         using var ocr = new LocalOcrService();
-        foreach (var tag in new[] { null, LocalOcrService.RuEnTag, LocalOcrService.EnTag })
+        foreach (var tag in new[] { null, LocalOcrService.RuEnTag, LocalOcrService.LatinTag, LocalOcrService.CjkTag, LocalOcrService.KoreanTag })
         {
             var outcome = ocr.RecognizeAsync(image, tag, default).GetAwaiter().GetResult();
             Console.WriteLine($"===== engine={(tag ?? "auto")} ok={outcome.IsSuccess} lines={outcome.Lines.Count} =====");

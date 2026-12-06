@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [string[]]$Runtimes = @("win-x64"),
     [string]$OutputRoot = "artifacts/releases"
 )

@@ -3,7 +3,7 @@ using Snipglass.Models;
 
 namespace Snipglass.Services;
 
-public sealed record OcrLanguage(string Tag, string DisplayName);
+public sealed record OcrLanguage(string Tag, string DisplayName, string? ShortLabel = null);
 
 public interface IOcrService
 {

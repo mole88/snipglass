@@ -67,7 +67,7 @@ public partial class App : Application
         _tray.SettingsRequested += OpenSettings;
 
         _ocr = new LocalOcrService();
-        _ocr.StartBackgroundWarmup();
+        _ocr.StartBackgroundWarmup(_settings.Settings.OcrLanguage);
 
         _hotkeys = new HotkeyService();
         _controller = new AppController(_tray, _ocr, _settings);

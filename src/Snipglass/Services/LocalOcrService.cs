@@ -1,4 +1,5 @@
 // src/Snipglass/Services/LocalOcrService.cs
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
@@ -9,6 +10,7 @@ using RapidOcrNet;
 using SkiaSharp;
 using Snipglass.Models;
 using Snipglass.Resources;
+using Windows.System.UserProfile;
 
 namespace Snipglass.Services;
 
@@ -17,19 +19,34 @@ public readonly record struct DetectedTextBlock(string Text, Rect Bounds, IReadO
 public sealed class LocalOcrService : IOcrService, IDisposable
 {
     public const string RuEnTag = "ru+en";
-    public const string EnTag = "en";
+    public const string LatinTag = "latin";
+    public const string EnTag = LatinTag;
+    public const string CjkTag = "cjk";
+    public const string KoreanTag = "ko";
 
+    private const int MaxCachedEngines = 2;
     private const int UpscaleMaxWidth = 800;
     private const int UpscaleMaxHeight = 600;
     private const double SameRowOverlapRatio = 0.5;
+    private const double CjkJoinGapHeightFactor = 0.6;
     private const double ColumnGapHeightFactor = 3.0;
+
+    private static readonly string[] CyrillicLangPrefixes = ["ru", "uk", "be", "bg", "sr", "mk", "kk"];
+    private static readonly string[] LatinLangPrefixes =
+    [
+        "en", "de", "fr", "es", "pt", "it", "pl", "tr", "nl", "cs", "sk", "hu",
+        "sv", "da", "no", "nb", "nn", "fi", "is", "hr", "bs", "sl", "lt", "et",
+        "ca", "id", "ms"
+    ];
+    private static readonly string[] CjkLangPrefixes = ["zh", "ja"];
+    private static readonly string[] KoreanLangPrefixes = ["ko"];
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _disposeCts = new();
     private readonly WindowsOcrService _windowsFallback = new();
+    private readonly Dictionary<LocalEngineKind, RapidOcr> _engines = new();
+    private readonly LinkedList<LocalEngineKind> _engineLru = new();
 
-    private RapidOcr? _cyrillicEngine;
-    private RapidOcr? _latinEngine;
     private bool _disposed;
 
     public static string? NormalizeLanguageTag(string? languageTag)
@@ -45,28 +62,93 @@ public sealed class LocalOcrService : IOcrService, IDisposable
             return null;
         }
 
+        if (StartsWithLang(trimmed, "sr-Latn") || StartsWithLang(trimmed, "sr_Latn"))
+        {
+            return LatinTag;
+        }
+
         if (trimmed.Equals(RuEnTag, StringComparison.OrdinalIgnoreCase) ||
-            StartsWithLang(trimmed, "ru") ||
-            StartsWithLang(trimmed, "uk") ||
-            StartsWithLang(trimmed, "be") ||
-            StartsWithLang(trimmed, "bg") ||
-            StartsWithLang(trimmed, "sr"))
+            trimmed.Equals("cyrillic", StringComparison.OrdinalIgnoreCase) ||
+            MatchesAnyPrefix(trimmed, CyrillicLangPrefixes))
         {
             return RuEnTag;
         }
 
-        if (trimmed.Equals(EnTag, StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Equals("latin", StringComparison.OrdinalIgnoreCase) ||
-            StartsWithLang(trimmed, "en"))
+        if (trimmed.Equals(LatinTag, StringComparison.OrdinalIgnoreCase) ||
+            MatchesAnyPrefix(trimmed, LatinLangPrefixes))
         {
-            return EnTag;
+            return LatinTag;
+        }
+
+        if (trimmed.Equals(CjkTag, StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("ch", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("chinese", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("japanese", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("jp", StringComparison.OrdinalIgnoreCase) ||
+            MatchesAnyPrefix(trimmed, CjkLangPrefixes))
+        {
+            return CjkTag;
+        }
+
+        if (trimmed.Equals(KoreanTag, StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("korean", StringComparison.OrdinalIgnoreCase) ||
+            MatchesAnyPrefix(trimmed, KoreanLangPrefixes))
+        {
+            return KoreanTag;
         }
 
         return trimmed;
     }
 
-    public void StartBackgroundWarmup()
+    public static bool IsBuiltInTag(string? tag) =>
+        tag is RuEnTag or LatinTag or CjkTag or KoreanTag;
+
+    public static string ResolveAutoTag(IEnumerable<string>? preferredLanguages = null)
     {
+        var candidates = preferredLanguages ?? GetSystemLanguageCandidates();
+        foreach (var rawLang in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(rawLang))
+            {
+                continue;
+            }
+
+            var trimmed = rawLang.Trim();
+            if (StartsWithLang(trimmed, "en"))
+            {
+                continue;
+            }
+
+            var normalized = NormalizeLanguageTag(trimmed);
+            if (IsBuiltInTag(normalized))
+            {
+                return normalized!;
+            }
+        }
+
+        return LatinTag;
+    }
+
+    public static string GetDisplayName(string builtInTag) => builtInTag switch
+    {
+        RuEnTag => Strings.Ocr_LangRuEn,
+        LatinTag => Strings.Ocr_LangLatin,
+        CjkTag => Strings.Ocr_LangCjk,
+        KoreanTag => Strings.Ocr_LangKorean,
+        _ => builtInTag
+    };
+
+    public static string GetAutoDisplayName() =>
+        Strings.AutoLanguageFull(GetDisplayName(ResolveAutoTag()));
+
+    public void StartBackgroundWarmup(string? preferredLanguageTag = null)
+    {
+        var effectiveTag = NormalizeLanguageTag(preferredLanguageTag) ?? ResolveAutoTag();
+        if (!TryMapBuiltInKind(effectiveTag, out var kind))
+        {
+            return;
+        }
+
         var token = _disposeCts.Token;
         _ = Task.Run(async () =>
         {
@@ -75,7 +157,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
                 await _gate.WaitAsync(token).ConfigureAwait(false);
                 try
                 {
-                    var engine = GetOrCreateCyrillicEngine();
+                    var engine = GetOrCreateEngine(kind);
                     using var warmupBmp = new SKBitmap(32, 32, SKColorType.Bgra8888, SKAlphaType.Opaque);
                     warmupBmp.Erase(SKColors.White);
                     var opts = RapidOcrOptions.Default with { DoAngle = false, Padding = 8, ImgResize = 64 };
@@ -101,15 +183,17 @@ public sealed class LocalOcrService : IOcrService, IDisposable
     {
         var list = new List<OcrLanguage>
         {
-            new(RuEnTag, Strings.Ocr_LangRuEn),
-            new(EnTag, Strings.Ocr_LangEn)
+            new(RuEnTag, Strings.Ocr_LangRuEn, "RU+EN"),
+            new(LatinTag, Strings.Ocr_LangLatin, "LATIN"),
+            new(CjkTag, Strings.Ocr_LangCjk, "ZH/JA"),
+            new(KoreanTag, Strings.Ocr_LangKorean, "KO")
         };
 
         try
         {
             foreach (var extra in _windowsFallback.GetAvailableLanguages())
             {
-                if (NormalizeLanguageTag(extra.Tag) is RuEnTag or EnTag)
+                if (IsBuiltInTag(NormalizeLanguageTag(extra.Tag)))
                 {
                     continue;
                 }
@@ -137,9 +221,10 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         }
 
         var normalizedTag = NormalizeLanguageTag(languageTag);
-        if (normalizedTag is not null and not RuEnTag and not EnTag)
+        var effectiveTag = normalizedTag ?? ResolveAutoTag();
+        if (!TryMapBuiltInKind(effectiveTag, out var engineKind))
         {
-            return await _windowsFallback.RecognizeAsync(fragment, normalizedTag, cancellationToken)
+            return await _windowsFallback.RecognizeAsync(fragment, effectiveTag, cancellationToken)
                 .ConfigureAwait(true);
         }
 
@@ -150,7 +235,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
             var token = linkedCts.Token;
 
             var lines = await Task.Run(
-                () => RunInferenceAsync(raw, useLatinOnly: normalizedTag == EnTag, token),
+                () => RunInferenceAsync(raw, engineKind, token),
                 token).ConfigureAwait(true);
 
             var text = TextFormatter.AsOnScreen(lines);
@@ -167,7 +252,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         }
     }
 
-    private async Task<IReadOnlyList<OcrLine>> RunInferenceAsync(RawBgraImage raw, bool useLatinOnly,
+    private async Task<IReadOnlyList<OcrLine>> RunInferenceAsync(RawBgraImage raw, LocalEngineKind engineKind,
         CancellationToken cancellationToken)
     {
         using var sourceBitmap = CreateSkBitmap(raw);
@@ -206,7 +291,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
             OcrResult result;
             try
             {
-                var engine = useLatinOnly ? GetOrCreateLatinEngine() : GetOrCreateCyrillicEngine();
+                var engine = GetOrCreateEngine(engineKind);
                 result = await engine.DetectAsync(evalBitmap, options, progress: null, cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -215,7 +300,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
                 _gate.Release();
             }
 
-            return MapResult(result, invScale: 1.0 / scale);
+            return MapResult(result, invScale: 1.0 / scale, normalizeHomoglyphs: engineKind == LocalEngineKind.Cyrillic);
         }
         finally
         {
@@ -223,44 +308,107 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         }
     }
 
-    private RapidOcr GetOrCreateCyrillicEngine()
+    private RapidOcr GetOrCreateEngine(LocalEngineKind kind)
     {
-        if (_cyrillicEngine is not null)
+        if (_engines.TryGetValue(kind, out var existing))
         {
-            return _cyrillicEngine;
+            _engineLru.Remove(kind);
+            _engineLru.AddFirst(kind);
+            return existing;
+        }
+
+        if (_engines.Count >= MaxCachedEngines && _engineLru.Last is { } oldest)
+        {
+            var oldestKind = oldest.Value;
+            _engineLru.RemoveLast();
+            if (_engines.Remove(oldestKind, out var evicted))
+            {
+                evicted.Dispose();
+            }
         }
 
         var paths = OcrModelStore.EnsureModels();
+        var (recPath, dictPath) = kind switch
+        {
+            LocalEngineKind.Cyrillic => (paths.CyrillicRecModelPath, paths.CyrillicDictPath),
+            LocalEngineKind.Latin => (paths.LatinRecModelPath, paths.LatinDictPath),
+            LocalEngineKind.Cjk => (paths.CjkRecModelPath, paths.CjkDictPath),
+            LocalEngineKind.Korean => (paths.KoreanRecModelPath, paths.KoreanDictPath),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+
         using var sessionOptions = CreateSessionOptions();
         var engine = new RapidOcr();
-        engine.InitModels(
-            detPath: paths.DetModelPath,
-            clsPath: paths.ClsModelPath,
-            recPath: paths.CyrillicRecModelPath,
-            keysPath: paths.CyrillicDictPath,
-            sessionOptions);
-        _cyrillicEngine = engine;
+        try
+        {
+            engine.InitModels(
+                detPath: paths.DetModelPath,
+                clsPath: paths.ClsModelPath,
+                recPath: recPath,
+                keysPath: dictPath,
+                sessionOptions);
+        }
+        catch
+        {
+            engine.Dispose();
+            throw;
+        }
+
+        _engines[kind] = engine;
+        _engineLru.AddFirst(kind);
         return engine;
     }
 
-    private RapidOcr GetOrCreateLatinEngine()
+    private static bool TryMapBuiltInKind(string tag, out LocalEngineKind kind)
     {
-        if (_latinEngine is not null)
+        switch (tag)
         {
-            return _latinEngine;
+            case RuEnTag:
+                kind = LocalEngineKind.Cyrillic;
+                return true;
+            case LatinTag:
+                kind = LocalEngineKind.Latin;
+                return true;
+            case CjkTag:
+                kind = LocalEngineKind.Cjk;
+                return true;
+            case KoreanTag:
+                kind = LocalEngineKind.Korean;
+                return true;
+            default:
+                kind = default;
+                return false;
+        }
+    }
+
+    private static IEnumerable<string> GetSystemLanguageCandidates()
+    {
+        var list = new List<string>();
+        try
+        {
+            list.AddRange(GlobalizationPreferences.Languages);
+        }
+        catch
+        {
+            // Ignore WinRT profile access errors in restricted hosts.
         }
 
-        var paths = OcrModelStore.EnsureModels();
-        using var sessionOptions = CreateSessionOptions();
-        var engine = new RapidOcr();
-        engine.InitModels(
-            detPath: paths.DetModelPath,
-            clsPath: paths.ClsModelPath,
-            recPath: paths.LatinRecModelPath,
-            keysPath: paths.LatinDictPath,
-            sessionOptions);
-        _latinEngine = engine;
-        return engine;
+        list.Add(CultureInfo.CurrentUICulture.Name);
+        list.Add(CultureInfo.CurrentCulture.Name);
+        return list;
+    }
+
+    private static bool MatchesAnyPrefix(string tag, IReadOnlyList<string> prefixes)
+    {
+        for (var i = 0; i < prefixes.Count; i++)
+        {
+            if (StartsWithLang(tag, prefixes[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static SessionOptions CreateSessionOptions()
@@ -277,7 +425,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         };
     }
 
-    private static IReadOnlyList<OcrLine> MapResult(OcrResult result, double invScale)
+    private static IReadOnlyList<OcrLine> MapResult(OcrResult result, double invScale, bool normalizeHomoglyphs)
     {
         if (result.TextBlocks is not { Length: > 0 })
         {
@@ -292,7 +440,12 @@ public sealed class LocalOcrService : IOcrService, IDisposable
                 continue;
             }
 
-            var text = NormalizeHomoglyphs(block.Text.Trim());
+            var text = block.Text.Trim();
+            if (normalizeHomoglyphs)
+            {
+                text = NormalizeHomoglyphs(text);
+            }
+
             var rect = ToRect(block.BoxPoints, invScale);
             var words = new List<OcrWord>();
 
@@ -305,7 +458,13 @@ public sealed class LocalOcrService : IOcrService, IDisposable
                         continue;
                     }
 
-                    words.Add(new OcrWord(NormalizeHomoglyphs(word.Text.Trim()), ToRect(word.BoxPoints, invScale)));
+                    var wordText = word.Text.Trim();
+                    if (normalizeHomoglyphs)
+                    {
+                        wordText = NormalizeHomoglyphs(wordText);
+                    }
+
+                    words.Add(new OcrWord(wordText, ToRect(word.BoxPoints, invScale)));
                 }
             }
 
@@ -387,7 +546,17 @@ public sealed class LocalOcrService : IOcrService, IDisposable
                 var curr = row[i];
                 var gap = curr.Bounds.Left - prev.Bounds.Right;
                 var refHeight = Math.Max(1.0, Math.Min(prev.Bounds.Height, curr.Bounds.Height));
-                textBuilder.Append(gap > refHeight * ColumnGapHeightFactor ? '\t' : ' ');
+                if (gap > refHeight * ColumnGapHeightFactor)
+                {
+                    textBuilder.Append('\t');
+                }
+                else if (gap > refHeight * CjkJoinGapHeightFactor ||
+                         !TextFormatter.IsCjkNoSpaceChar(prev.Text[^1]) ||
+                         !TextFormatter.IsCjkNoSpaceChar(curr.Text[0]))
+                {
+                    textBuilder.Append(' ');
+                }
+
                 textBuilder.Append(curr.Text);
                 mergedWords.AddRange(curr.Words);
             }
@@ -658,6 +827,14 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         return mapped != '\0';
     }
 
+    private enum LocalEngineKind
+    {
+        Cyrillic,
+        Latin,
+        Cjk,
+        Korean
+    }
+
     private enum ScriptKind
     {
         MixedOrOther,
@@ -678,10 +855,13 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         _gate.Wait();
         try
         {
-            _cyrillicEngine?.Dispose();
-            _cyrillicEngine = null;
-            _latinEngine?.Dispose();
-            _latinEngine = null;
+            foreach (var engine in _engines.Values)
+            {
+                engine.Dispose();
+            }
+
+            _engines.Clear();
+            _engineLru.Clear();
         }
         finally
         {

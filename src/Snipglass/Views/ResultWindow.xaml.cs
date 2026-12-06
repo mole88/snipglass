@@ -203,10 +203,10 @@ public partial class ResultWindow : Window
     {
         var options = new List<PickerOption>
         {
-            new(Strings.Settings_AutoLanguageFull, null, Strings.Settings_AutoLanguage)
+            new(LocalOcrService.GetAutoDisplayName(), null, Strings.Settings_AutoLanguage)
         };
         options.AddRange(_ocr.GetAvailableLanguages()
-            .Select(l => new PickerOption(l.DisplayName, l.Tag, ShortTag(l.Tag))));
+            .Select(l => new PickerOption(l.DisplayName, l.Tag, l.ShortLabel ?? ShortTag(l.Tag))));
         LanguagePicker.Options = options;
         LanguagePicker.SelectedValue = options.Any(o => Equals(o.Value, _vm.SelectedLanguageTag))
             ? _vm.SelectedLanguageTag

@@ -52,9 +52,10 @@ public static class Strings
     public static string Settings_HotkeyBusy => Get("Settings_HotkeyBusy");
     public static string Settings_Language => Get("Settings_Language");
     public static string Settings_AutoLanguage => Get("Settings_AutoLanguage");
-    public static string Settings_AutoLanguageFull => Get("Settings_AutoLanguageFull");
     public static string Ocr_LangRuEn => Get("Ocr_LangRuEn");
-    public static string Ocr_LangEn => Get("Ocr_LangEn");
+    public static string Ocr_LangLatin => Get("Ocr_LangLatin");
+    public static string Ocr_LangCjk => Get("Ocr_LangCjk");
+    public static string Ocr_LangKorean => Get("Ocr_LangKorean");
     public static string Settings_AddLanguage => Get("Settings_AddLanguage");
     public static string Settings_ShowResultWindow => Get("Settings_ShowResultWindow");
     public static string Settings_MergeLines => Get("Settings_MergeLines");
@@ -79,6 +80,9 @@ public static class Strings
 
     // Kept as an alias so the toast and result window use the same wording.
     public static string Toast_CopiedTitle => Result_Copied;
+
+    public static string AutoLanguageFull(string languageName) =>
+        string.Format(Culture ?? CultureInfo.CurrentUICulture, Get("Settings_AutoLanguageFormat"), languageName);
 
     public static string OcrLanguageNotInstalled(string tag) =>
         string.Format(Culture ?? CultureInfo.CurrentUICulture, Get("Ocr_LanguageNotInstalledFormat"), tag);

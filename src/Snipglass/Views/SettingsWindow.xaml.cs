@@ -19,7 +19,6 @@ public partial class SettingsWindow : Window
     private readonly HotkeyService _hotkeys;
     private readonly ThemeService _theme;
     private bool _suppressTheme;
-    private bool _suppressUiLanguage;
     private Hotkey? _pausedHotkey;
 
     public SettingsWindow(SettingsViewModel viewModel, HotkeyService hotkeys, ThemeService theme)
@@ -40,7 +39,8 @@ public partial class SettingsWindow : Window
         LanguagePicker.SelectionChanged += (_, value) => _vm.OcrLanguage = value as string;
         PopulateLanguages();
         SelectTheme(_vm.Theme);
-        SelectUiLanguage(_vm.UiLanguage);
+        PopulateUiLanguages();
+        UiLanguagePicker.SelectionChanged += OnUiLanguagePicked;
 
         SourceInitialized += OnSourceInitialized;
         Loaded += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
@@ -118,7 +118,7 @@ public partial class SettingsWindow : Window
 
     private void PopulateLanguages()
     {
-        var options = new List<PickerOption> { new(Strings.Settings_AutoLanguageFull, null) };
+        var options = new List<PickerOption> { new(LocalOcrService.GetAutoDisplayName(), null) };
         options.AddRange(_vm.AvailableLanguages.Select(l => new PickerOption(l.DisplayName, l.Tag)));
         LanguagePicker.Options = options;
         LanguagePicker.SelectedValue = options.Any(o => Equals(o.Value, _vm.OcrLanguage)) ? _vm.OcrLanguage : null;
@@ -161,27 +161,18 @@ public partial class SettingsWindow : Window
         _theme.Apply(mode);
     }
 
-    private void SelectUiLanguage(string? tag)
+    private void PopulateUiLanguages()
     {
-        var normalized = LocalizationService.NormalizeTag(tag);
-        _suppressUiLanguage = true;
-        UiLangAutoOption.IsChecked = normalized is null;
-        UiLangEnOption.IsChecked = normalized == "en";
-        UiLangRuOption.IsChecked = normalized == "ru";
-        _suppressUiLanguage = false;
+        var options = new List<PickerOption> { new(Strings.Settings_UiLanguageAuto, null) };
+        options.AddRange(LocalizationService.SupportedLanguages
+            .Select(l => new PickerOption(l.NativeName, l.Tag)));
+        UiLanguagePicker.Options = options;
+        UiLanguagePicker.SelectedValue = LocalizationService.NormalizeTag(_vm.UiLanguage);
     }
 
-    private void OnUiLanguageOptionChecked(object sender, RoutedEventArgs e)
+    private void OnUiLanguagePicked(object? sender, object? value)
     {
-        if (_suppressUiLanguage)
-        {
-            return;
-        }
-
-        string? lang = sender == UiLangEnOption ? "en"
-            : sender == UiLangRuOption ? "ru"
-            : null;
-
+        var lang = LocalizationService.NormalizeTag(value as string);
         _vm.UiLanguage = lang;
         LocalizationService.Apply(lang);
         UiLanguageChanged?.Invoke(this, EventArgs.Empty);

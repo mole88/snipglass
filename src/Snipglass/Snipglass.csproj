@@ -13,8 +13,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\snipglass.ico</ApplicationIcon>
     <NeutralResourcesLanguage>en</NeutralResourcesLanguage>
-    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
-    <Version>1.0.0</Version>
+    <SatelliteResourceLanguages>en;ru;de;es;fr;pt;zh-Hans;ja;ko</SatelliteResourceLanguages>
+    <Version>1.1.0</Version>
     <Product>Snipglass</Product>
     <Authors>mole88</Authors>
     <Company>mole88</Company>

@@ -20,7 +20,7 @@ Offline, in one keystroke.
 Press <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>, drag over any text, press <kbd>Enter</kbd>. It's in your clipboard.
 
 - **Private.** Recognition runs locally on your PC. No account, no telemetry.
-- **Bilingual.** English and Russian, even mixed in one line, without language packs.
+- **Multilingual.** English, Russian, European (DE, FR, ES, PT, IT, PL, TR…), Chinese, Japanese, and Korean out of the box — even mixed with English, no language packs needed. Interface in 9 languages.
 - **Quiet.** Lives in the tray and idles in Windows efficiency mode.
 
 <p align="center"><img src="docs/assets/settings.webp" width="640" alt="Light and dark glass, adjustable transparency, result window"></p>
@@ -42,7 +42,7 @@ Windows 10 1809 or later, x64 or ARM64.
 | <kbd>Esc</kbd> | Close without copying |
 
 Click the tray icon to capture, right-click it for settings.
-Need another language? Snipglass also uses any Windows OCR language installed on your PC.
+Need another script (Arabic, Greek, Hindi, Thai…)? Snipglass also uses any Windows OCR language installed on your PC.
 
 <br>
 

@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Snipglass</value>
+  </data>
+  <data name="Tray_ToolTipFormat" xml:space="preserve">
+    <value>Snipglass — {0}</value>
+  </data>
+  <data name="Menu_Exit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="Menu_Capture" xml:space="preserve">
+    <value>识别屏幕文字</value>
+  </data>
+  <data name="Menu_LastResult" xml:space="preserve">
+    <value>上次结果</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>设置…</value>
+  </data>
+  <data name="Menu_UpdateReady" xml:space="preserve">
+    <value>重启以更新 (v{0})</value>
+  </data>
+  <data name="Overlay_HintAction" xml:space="preserve">
+    <value>框选包含文字的区域</value>
+  </data>
+  <data name="Capture_ErrorTitle" xml:space="preserve">
+    <value>捕获错误</value>
+  </data>
+  <data name="Capture_DebugSaved" xml:space="preserve">
+    <value>已保存片段：{0}</value>
+  </data>
+  <data name="Capture_DebugFolder" xml:space="preserve">
+    <value>%TEMP%\Snipglass</value>
+  </data>
+  <data name="Result_Title" xml:space="preserve">
+    <value>文本</value>
+  </data>
+  <data name="Result_Recognizing" xml:space="preserve">
+    <value>正在识别…</value>
+  </data>
+  <data name="Result_NotFound" xml:space="preserve">
+    <value>未检测到文字</value>
+  </data>
+  <data name="Result_CaptureAgain" xml:space="preserve">
+    <value>重新框选</value>
+  </data>
+  <data name="Result_Copy" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="Result_Copied" xml:space="preserve">
+    <value>已复制</value>
+  </data>
+  <data name="Result_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Result_MergeLines" xml:space="preserve">
+    <value>合并行</value>
+  </data>
+  <data name="Result_Language" xml:space="preserve">
+    <value>识别语言</value>
+  </data>
+  <data name="Result_LinesWordOne" xml:space="preserve">
+    <value>行</value>
+  </data>
+  <data name="Result_LinesWordFew" xml:space="preserve">
+    <value>行</value>
+  </data>
+  <data name="Result_LinesWordMany" xml:space="preserve">
+    <value>行</value>
+  </data>
+  <data name="Result_CharsWordOne" xml:space="preserve">
+    <value>字符</value>
+  </data>
+  <data name="Result_CharsWordFew" xml:space="preserve">
+    <value>字符</value>
+  </data>
+  <data name="Result_CharsWordMany" xml:space="preserve">
+    <value>字符</value>
+  </data>
+  <data name="Result_OpenLanguageSettings" xml:space="preserve">
+    <value>语言设置</value>
+  </data>
+  <data name="Result_CopyFailed" xml:space="preserve">
+    <value>无法复制到剪贴板，请重试</value>
+  </data>
+  <data name="Result_CopyShortcutEnter" xml:space="preserve">
+    <value>⏎</value>
+  </data>
+  <data name="Result_CopyShortcutCtrlEnter" xml:space="preserve">
+    <value>Ctrl+⏎</value>
+  </data>
+  <data name="Result_MergeLinesActive" xml:space="preserve">
+    <value>合并行：开启</value>
+  </data>
+  <data name="Result_MergeLinesInactive" xml:space="preserve">
+    <value>合并行：关闭</value>
+  </data>
+  <data name="Result_LanguageUnavailable" xml:space="preserve">
+    <value>仅可在截图识别后立即切换语言</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Settings_Hotkey" xml:space="preserve">
+    <value>快捷键</value>
+  </data>
+  <data name="Settings_Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="Settings_HotkeyBusy" xml:space="preserve">
+    <value>快捷键已被其他应用占用</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>识别语言</value>
+  </data>
+  <data name="Settings_AutoLanguage" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="Settings_AutoLanguageFormat" xml:space="preserve">
+    <value>自动 ({0})</value>
+  </data>
+  <data name="Ocr_LangRuEn" xml:space="preserve">
+    <value>西里尔文 + 英文</value>
+  </data>
+  <data name="Ocr_LangLatin" xml:space="preserve">
+    <value>拉丁文 (英/德/法…)</value>
+  </data>
+  <data name="Ocr_LangCjk" xml:space="preserve">
+    <value>中文 / 日文 + 英文</value>
+  </data>
+  <data name="Ocr_LangKorean" xml:space="preserve">
+    <value>韩文 + 英文</value>
+  </data>
+  <data name="Settings_AddLanguage" xml:space="preserve">
+    <value>添加语言</value>
+  </data>
+  <data name="Settings_ShowResultWindow" xml:space="preserve">
+    <value>显示结果窗口</value>
+  </data>
+  <data name="Settings_MergeLines" xml:space="preserve">
+    <value>合并行</value>
+  </data>
+  <data name="Settings_EnterCopies" xml:space="preserve">
+    <value>按 Enter 复制文本</value>
+  </data>
+  <data name="Settings_Autostart" xml:space="preserve">
+    <value>开机自启动</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Settings_UiLanguage" xml:space="preserve">
+    <value>界面语言</value>
+  </data>
+  <data name="Settings_UiLanguageAuto" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="Settings_NoLanguages" xml:space="preserve">
+    <value>未安装识别语言</value>
+  </data>
+  <data name="Settings_Transparency" xml:space="preserve">
+    <value>透明度</value>
+  </data>
+  <data name="FirstRun_Notification" xml:space="preserve">
+    <value>Snipglass 已在系统托盘运行。按 {0} 即可识别屏幕文字</value>
+  </data>
+  <data name="Hotkey_Prompt" xml:space="preserve">
+    <value>请按快捷键…</value>
+  </data>
+  <data name="Hotkey_NeedModifier" xml:space="preserve">
+    <value>请配合 Ctrl、Alt、Shift 或 Win 键</value>
+  </data>
+  <data name="Hotkey_Invalid" xml:space="preserve">
+    <value>无效快捷键</value>
+  </data>
+  <data name="Hotkey_Busy" xml:space="preserve">
+    <value>已占用</value>
+  </data>
+  <data name="Hotkey_BusyNotification" xml:space="preserve">
+    <value>快捷键 {0} 已被其他应用占用。</value>
+  </data>
+  <data name="Ocr_Failed" xml:space="preserve">
+    <value>无法识别文字。</value>
+  </data>
+  <data name="Ocr_LanguageNotInstalled" xml:space="preserve">
+    <value>未安装识别语言。</value>
+  </data>
+  <data name="Ocr_LanguageNotInstalledFormat" xml:space="preserve">
+    <value>未安装识别语言 {0}。</value>
+  </data>
+</root>

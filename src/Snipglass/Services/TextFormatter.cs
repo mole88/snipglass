@@ -114,6 +114,10 @@ public static class TextFormatter
                 builder.Length--;
                 builder.Append(text);
             }
+            else if (IsCjkNoSpaceChar(previous) && IsCjkNoSpaceChar(text[0]))
+            {
+                builder.Append(text);
+            }
             else
             {
                 builder.Append(' ');
@@ -123,6 +127,16 @@ public static class TextFormatter
 
         return builder.ToString();
     }
+
+    internal static bool IsCjkNoSpaceChar(char c) => c is
+        (>= '\u3000' and <= '\u303F') or // CJK Symbols and Punctuation
+        (>= '\u3040' and <= '\u309F') or // Hiragana
+        (>= '\u30A0' and <= '\u30FF') or // Katakana
+        (>= '\u3400' and <= '\u4DBF') or // CJK Unified Ideographs Extension A
+        (>= '\u4E00' and <= '\u9FFF') or // CJK Unified Ideographs
+        (>= '\uF900' and <= '\uFAFF') or // CJK Compatibility Ideographs
+        (>= '\uFF01' and <= '\uFF60') or // Fullwidth ASCII variants
+        (>= '\uFFE0' and <= '\uFFE6');   // Fullwidth symbol variants
 
     private static bool StartsWithLowercase(string text) =>
         text.Length > 0 && char.IsLower(text[0]);

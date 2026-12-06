@@ -3,9 +3,24 @@ using Snipglass.Resources;
 
 namespace Snipglass.Services;
 
+public sealed record UiLanguageOption(string Tag, string NativeName);
+
 public static class LocalizationService
 {
     private static readonly CultureInfo InitialSystemCulture = CultureInfo.CurrentUICulture;
+
+    public static IReadOnlyList<UiLanguageOption> SupportedLanguages { get; } =
+    [
+        new("en", "English"),
+        new("ru", "Русский"),
+        new("de", "Deutsch"),
+        new("es", "Español"),
+        new("fr", "Français"),
+        new("pt", "Português"),
+        new("zh-Hans", "中文"),
+        new("ja", "日本語"),
+        new("ko", "한국어")
+    ];
 
     public static string? NormalizeTag(string? tag)
     {
@@ -14,27 +29,33 @@ public static class LocalizationService
             return null;
         }
 
-        var trimmed = tag.Trim();
-        if (trimmed.Equals("en", StringComparison.OrdinalIgnoreCase))
+        var trimmed = tag.Trim().Replace('_', '-');
+        if (trimmed.Equals("auto", StringComparison.OrdinalIgnoreCase))
         {
-            return "en";
+            return null;
         }
 
-        if (trimmed.Equals("ru", StringComparison.OrdinalIgnoreCase))
+        if (StartsWithSubtag(trimmed, "zh"))
         {
-            return "ru";
+            // All UI Chinese translations map to Simplified Chinese ("zh-Hans") unless we ship zh-Hant later.
+            return "zh-Hans";
+        }
+
+        foreach (var option in SupportedLanguages)
+        {
+            if (StartsWithSubtag(trimmed, option.Tag))
+            {
+                return option.Tag;
+            }
         }
 
         return null;
     }
 
     public static CultureInfo ResolveCulture(string? uiLanguage) =>
-        NormalizeTag(uiLanguage) switch
-        {
-            "en" => CultureInfo.GetCultureInfo("en"),
-            "ru" => CultureInfo.GetCultureInfo("ru"),
-            _ => InitialSystemCulture
-        };
+        NormalizeTag(uiLanguage) is { } normalized
+            ? CultureInfo.GetCultureInfo(normalized)
+            : InitialSystemCulture;
 
     public static void Apply(string? uiLanguage)
     {
@@ -67,4 +88,8 @@ public static class LocalizationService
 
         return result;
     }
+
+    private static bool StartsWithSubtag(string tag, string prefix) =>
+        tag.Equals(prefix, StringComparison.OrdinalIgnoreCase) ||
+        tag.StartsWith(prefix + "-", StringComparison.OrdinalIgnoreCase);
 }
