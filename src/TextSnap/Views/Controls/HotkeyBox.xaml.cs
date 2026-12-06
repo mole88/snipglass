@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using TextSnap.Models;
 using TextSnap.Resources;
+using TextSnap.Services;
 
 namespace TextSnap.Views.Controls;
 
@@ -18,7 +19,10 @@ public partial class HotkeyBox : UserControl
     ];
 
     private readonly DispatcherTimer _errorTimer;
+    private readonly HotkeyRecorderState _recorder = new();
     private Hotkey _hotkey = Hotkey.Default;
+    private HotkeyKeyboardHook? _keyboardHook;
+    private Window? _hostWindow;
     private bool _isRecording;
     private bool _showingError;
 
@@ -33,6 +37,7 @@ public partial class HotkeyBox : UserControl
         UpdateVisualState();
         PreviewKeyDown += OnPreviewKeyDown;
         LostKeyboardFocus += (_, _) => StopRecording(cancel: true);
+        Unloaded += (_, _) => StopRecording(cancel: true);
         MouseEnter += (_, _) => UpdateVisualState();
         MouseLeave += (_, _) => UpdateVisualState();
     }
@@ -96,6 +101,24 @@ public partial class HotkeyBox : UserControl
 
         ClearError();
         _isRecording = true;
+        _hostWindow = Window.GetWindow(this);
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Deactivated += OnHostWindowDeactivatedOrClosed;
+            _hostWindow.Closed += OnHostWindowDeactivatedOrClosed;
+        }
+
+        _recorder.Start();
+        var hook = new HotkeyKeyboardHook(OnHookKeyEvent);
+        if (hook.TryStart())
+        {
+            _keyboardHook = hook;
+        }
+        else
+        {
+            hook.Dispose();
+        }
+
         Focus();
         Keyboard.Focus(this);
         ShowPrompt(Strings.Hotkey_Prompt);
@@ -111,6 +134,7 @@ public partial class HotkeyBox : UserControl
         }
 
         _isRecording = false;
+        ReleaseHook();
         PromptText.Visibility = Visibility.Collapsed;
         ChipsPanel.Visibility = Visibility.Visible;
         RenderChips();
@@ -119,6 +143,65 @@ public partial class HotkeyBox : UserControl
         {
             RecordingCancelled?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private void OnHostWindowDeactivatedOrClosed(object? sender, EventArgs e) =>
+        StopRecording(cancel: true);
+
+    private void ReleaseHook()
+    {
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Deactivated -= OnHostWindowDeactivatedOrClosed;
+            _hostWindow.Closed -= OnHostWindowDeactivatedOrClosed;
+            _hostWindow = null;
+        }
+
+        _keyboardHook?.Dispose();
+        _keyboardHook = null;
+        _recorder.Stop();
+    }
+
+    private bool OnHookKeyEvent(int vkCode, bool isKeyDown)
+    {
+        var outcome = isKeyDown ? _recorder.OnKeyDown(vkCode) : _recorder.OnKeyUp(vkCode);
+        switch (outcome.Action)
+        {
+            case HotkeyRecordAction.UpdateModifiers:
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isRecording)
+                    {
+                        UpdateChipsFromModifiers(outcome.Modifiers);
+                    }
+                });
+                break;
+            case HotkeyRecordAction.Cancel:
+                Dispatcher.BeginInvoke(() => StopRecording(cancel: true));
+                break;
+            case HotkeyRecordAction.Reject:
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isRecording)
+                    {
+                        ShowPrompt(HotkeyFormatter.RequiresModifier(outcome.RejectedKey)
+                            ? Strings.Hotkey_NeedModifier
+                            : Strings.Hotkey_Invalid);
+                    }
+                });
+                break;
+            case HotkeyRecordAction.Commit:
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isRecording)
+                    {
+                        Commit(outcome.Hotkey);
+                    }
+                });
+                break;
+        }
+
+        return outcome.Swallow;
     }
 
     private void ShowPrompt(string text)
@@ -170,6 +253,12 @@ public partial class HotkeyBox : UserControl
             return;
         }
 
+        if (_keyboardHook is not null)
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -178,7 +267,12 @@ public partial class HotkeyBox : UserControl
         }
 
         // Alt combos arrive as Key.System; PrintScreen surfaces on KeyUp (handled in OnPreviewKeyUp).
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var key = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            _ => e.Key
+        };
         if (IsModifierKey(key) || key is Key.System or Key.None)
         {
             e.Handled = true;
@@ -200,7 +294,7 @@ public partial class HotkeyBox : UserControl
     protected override void OnPreviewKeyUp(KeyEventArgs e)
     {
         base.OnPreviewKeyUp(e);
-        if (!_isRecording)
+        if (!_isRecording || _keyboardHook is not null)
         {
             return;
         }
@@ -216,7 +310,12 @@ public partial class HotkeyBox : UserControl
             }
         }
 
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var key = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            _ => e.Key
+        };
         if (IsModifierKey(key) || key == Key.System)
         {
             UpdateChipsFromModifiers();
@@ -241,13 +340,20 @@ public partial class HotkeyBox : UserControl
         if (current.HasFlag(ModifierKeys.Control)) modifiers |= HotkeyModifiers.Control;
         if (current.HasFlag(ModifierKeys.Alt)) modifiers |= HotkeyModifiers.Alt;
         if (current.HasFlag(ModifierKeys.Shift)) modifiers |= HotkeyModifiers.Shift;
-        if (current.HasFlag(ModifierKeys.Windows)) modifiers |= HotkeyModifiers.Win;
+        if (current.HasFlag(ModifierKeys.Windows) ||
+            Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin))
+        {
+            modifiers |= HotkeyModifiers.Win;
+        }
+
         return modifiers;
     }
 
-    private void UpdateChipsFromModifiers()
+    private void UpdateChipsFromModifiers() => UpdateChipsFromModifiers(ReadModifiers());
+
+    private void UpdateChipsFromModifiers(HotkeyModifiers modifiers)
     {
-        var labels = GetModifierLabels(ReadModifiers());
+        var labels = GetModifierLabels(modifiers);
         if (labels.Count == 0)
         {
             ShowPrompt(Strings.Hotkey_Prompt);
