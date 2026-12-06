@@ -43,6 +43,7 @@ public partial class SettingsWindow : Window
         SelectUiLanguage(_vm.UiLanguage);
 
         SourceInitialized += OnSourceInitialized;
+        Loaded += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         SizeChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         DpiChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         Activated += (_, _) => RefreshLanguages();
@@ -87,8 +88,6 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        // Drop from Acrylic to lightweight BlurBehind while dragging to avoid Win10 Acrylic drag lag.
-        WindowBlur.TryEnable(this, dragging: true);
         try
         {
             DragMove();
@@ -96,10 +95,6 @@ public partial class SettingsWindow : Window
         catch (InvalidOperationException)
         {
             // The button was released before the drag started.
-        }
-        finally
-        {
-            WindowBlur.TryEnable(this, dragging: false);
         }
     }
 

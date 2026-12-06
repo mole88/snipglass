@@ -19,7 +19,7 @@ namespace Snipglass.Views;
 
 public partial class ResultWindow : Window
 {
-    private const double ShadowMargin = 20;
+    private const double CornerRadius = 20;
 
     private readonly IOcrService _ocr;
     private readonly ResultViewModel _vm;
@@ -38,16 +38,26 @@ public partial class ResultWindow : Window
         _selectionGlobal = selectionGlobal;
         _workArea = workArea;
         DataContext = _vm;
-        Glass.Backdrop = backdrop;
 
         PopulateLanguages();
         LanguagePicker.SelectionChanged += OnLanguagePicked;
 
         _vm.PropertyChanged += OnViewModelPropertyChanged;
 
-        SourceInitialized += (_, _) => ApplyPlacement();
+        SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
-        SizeChanged += (_, _) => ApplyPlacement();
+        SizeChanged += (_, _) =>
+        {
+            ApplyPlacement();
+            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+        };
+        DpiChanged += (_, _) =>
+        {
+            ApplyPlacement();
+            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+        };
+        GlassPalette.ThemeApplied += OnThemeApplied;
+        Closed += (_, _) => GlassPalette.ThemeApplied -= OnThemeApplied;
     }
 
     public event EventHandler? CopyRequested;
@@ -66,52 +76,63 @@ public partial class ResultWindow : Window
         }
     }
 
-    public void ShowWithAnimation()
+    private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        Opacity = 0;
-        Show();
-        Activate();
-        FocusEditorToEnd();
-        if (!SystemParameters.ClientAreaAnimation)
+        if (!WindowBlur.TryEnable(this))
         {
-            Opacity = 1;
+            // No live blur available: use an opaque glass tint instead.
+            WindowTint.SetResourceReference(Border.BackgroundProperty, "GlassFallbackBrush");
+        }
+
+        ApplyPlacement();
+        WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+    }
+
+    private void OnThemeApplied(object? sender, EventArgs e)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            _ = Dispatcher.BeginInvoke(() => OnThemeApplied(sender, e));
             return;
         }
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        WindowBlur.EnsureTransparentSurface(this);
+        if (new WindowInteropHelper(this).Handle != IntPtr.Zero)
+        {
+            WindowBlur.TryEnable(this);
+            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+        }
+    }
 
-        var scale = new ScaleTransform(0.97, 0.97);
-        RootGrid.RenderTransformOrigin = new Point(0.5, 0);
-        RootGrid.RenderTransform = scale;
-        var grow = new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease };
-        // The scale shifts the glass on screen; re-align the backdrop once it settles.
-        grow.Completed += (_, _) => Glass.RefreshBackdrop();
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+    public void ShowWithAnimation()
+    {
+        if (SystemParameters.ClientAreaAnimation)
+        {
+            ContentGrid.Opacity = 0;
+            Show();
+            Activate();
+            FocusEditorToEnd();
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            ContentGrid.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { EasingFunction = ease });
+            return;
+        }
+
+        Show();
+        Activate();
+        FocusEditorToEnd();
     }
 
     public void CloseWithAnimation(Action? afterClose = null)
     {
-        if (!SystemParameters.ClientAreaAnimation)
-        {
-            afterClose?.Invoke();
-            Close();
-            return;
-        }
-
-        var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(130));
-        fade.Completed += (_, _) =>
-        {
-            afterClose?.Invoke();
-            Close();
-        };
-        BeginAnimation(OpacityProperty, fade);
+        afterClose?.Invoke();
+        Close();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyPlacement();
+        WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         FocusEditorToEnd();
     }
 
@@ -144,16 +165,13 @@ public partial class ResultWindow : Window
         var dpi = VisualTreeHelper.GetDpi(this);
         TextEditor.MaxHeight = _workArea.Height * 0.5 / dpi.DpiScaleY;
 
-        // Place the visible panel, not the transparent shadow margin around it.
-        var marginX = ShadowMargin * dpi.DpiScaleX;
-        var marginY = ShadowMargin * dpi.DpiScaleY;
         var panel = new Size(
-            Math.Max(1, ActualWidth * dpi.DpiScaleX - marginX * 2),
-            Math.Max(1, ActualHeight * dpi.DpiScaleY - marginY * 2));
+            Math.Max(1, ActualWidth * dpi.DpiScaleX),
+            Math.Max(1, ActualHeight * dpi.DpiScaleY));
         var placement = ResultPlacementCalculator.Place(_selectionGlobal, panel, _workArea);
 
         NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST,
-            (int)Math.Round(placement.X - marginX), (int)Math.Round(placement.Y - marginY),
+            placement.X, placement.Y,
             0, 0, NativeMethods.SWP_NOSIZE | NativeMethods.SWP_SHOWWINDOW);
     }
 
@@ -164,10 +182,20 @@ public partial class ResultWindow : Window
             return;
         }
 
-        if (SmoothWindowDrag.Start(this, RootGrid, (_, _) => Glass.RefreshBackdrop()) is not null)
+        var beforeLeft = Left;
+        var beforeTop = Top;
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // The button was released before the drag started.
+        }
+
+        if (Math.Abs(Left - beforeLeft) > 0.5 || Math.Abs(Top - beforeTop) > 0.5)
         {
             _userMoved = true;
-            e.Handled = true;
         }
     }
 

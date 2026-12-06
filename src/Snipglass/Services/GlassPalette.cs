@@ -22,6 +22,8 @@ public static class GlassPalette
     /// <summary>0 = nearly opaque frosted glass, 1 = crystal-clear liquid glass.</summary>
     public static double Transparency { get; private set; } = DefaultTransparency;
 
+    public static event EventHandler? ThemeApplied;
+
     public static void SetTransparency(double transparency)
     {
         Transparency = Math.Clamp(double.IsFinite(transparency) ? transparency : DefaultTransparency, 0, 1);
@@ -35,8 +37,8 @@ public static class GlassPalette
     {
         var t = Math.Clamp(transparency, 0, 1);
         return dark
-            ? (0.92 - 0.68 * t, 0.92 - 0.70 * t, 0.12 - 0.05 * t)
-            : (0.94 - 0.56 * t, 0.94 - 0.58 * t, 0.64 - 0.42 * t);
+            ? (0.92 - 0.72 * t, 0.92 - 0.72 * t, 0.12 - 0.06 * t)
+            : (0.94 - 0.62 * t, 0.94 - 0.62 * t, 0.64 - 0.44 * t);
     }
 
     public static void Apply(bool dark)
@@ -81,6 +83,8 @@ public static class GlassPalette
             : new DropShadowEffect { Color = Colors.White, BlurRadius = 5, ShadowDepth = 0, Direction = 270, Opacity = 0.85 };
         textHalo.Freeze();
         r["GlassTextShadowEffect"] = textHalo;
+
+        ThemeApplied?.Invoke(null, EventArgs.Empty);
     }
 
     private static void UpdateTints()

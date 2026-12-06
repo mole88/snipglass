@@ -206,16 +206,38 @@ public class UiSmokeTests
     {
         RunOnSta(() =>
         {
-            GlassPalette.Apply(false);
             var resources = Application.Current.Resources;
+            var ocr = new StubOcrService();
+            var resultVm = new ResultViewModel { State = ResultState.Text, Text = "Hello" };
+            var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(0, 0, 200, 100), new Int32Rect(0, 0, 1920, 1040));
+            var windowTint = Assert.IsType<Border>(resultWindow.FindName("WindowTint"));
+            try
+            {
+                foreach (var dark in new[] { false, true })
+                {
+                    GlassPalette.Apply(dark);
 
-            GlassPalette.SetTransparency(0);
-            var opaque = ((SolidColorBrush)resources["GlassWindowTintBrush"]).Color.A;
-            GlassPalette.SetTransparency(1);
-            var clear = ((SolidColorBrush)resources["GlassWindowTintBrush"]).Color.A;
+                    GlassPalette.SetTransparency(0);
+                    var opaqueWin = ((SolidColorBrush)resources["GlassWindowTintBrush"]).Color.A;
+                    var opaqueSurf = ((SolidColorBrush)resources["GlassTintBrush"]).Color.A;
+                    var opaqueResultBorder = ((SolidColorBrush)windowTint.Background).Color.A;
 
-            Assert.True(clear < opaque);
-            GlassPalette.SetTransparency(GlassPalette.DefaultTransparency);
+                    GlassPalette.SetTransparency(1);
+                    var clearWin = ((SolidColorBrush)resources["GlassWindowTintBrush"]).Color.A;
+                    var clearSurf = ((SolidColorBrush)resources["GlassTintBrush"]).Color.A;
+                    var clearResultBorder = ((SolidColorBrush)windowTint.Background).Color.A;
+
+                    Assert.True(clearWin < opaqueWin);
+                    Assert.True(clearSurf < opaqueSurf);
+                    Assert.Equal(opaqueSurf, opaqueResultBorder);
+                    Assert.Equal(clearSurf, clearResultBorder);
+                }
+            }
+            finally
+            {
+                resultWindow.Close();
+                GlassPalette.SetTransparency(GlassPalette.DefaultTransparency);
+            }
         });
     }
 

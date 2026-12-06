@@ -8,34 +8,22 @@ namespace Snipglass.Services;
 
 /// <summary>
 /// Live blur of whatever is behind a transparent window (Windows 10 and 11),
-/// clipped to a rounded rectangle. Uses the deeper Acrylic blur (~30px Gaussian) on Windows 10 1803+
-/// while resting, and drops to lightweight BlurBehind while dragging to avoid Win10 Acrylic drag lag.
+/// clipped to a rounded rectangle. Uses DWM BlurBehind consistently so resting
+/// and dragging look identical without square Acrylic corner artifacts.
 /// </summary>
 internal static class WindowBlur
 {
-    private static readonly bool SupportsAcrylic = Environment.OSVersion.Version.Build >= 17134;
-
-    public static bool TryEnable(Window window, bool dragging = false)
+    public static bool TryEnable(Window window)
     {
         try
         {
             EnsureTransparentSurface(window);
             var handle = new WindowInteropHelper(window).EnsureHandle();
 
-            var useAcrylic = !dragging && SupportsAcrylic;
-            var accent = useAcrylic
-                ? new NativeMethods.AccentPolicy
-                {
-                    AccentState = NativeMethods.ACCENT_ENABLE_ACRYLICBLURBEHIND,
-                    AccentFlags = 2,
-                    // Minimal non-zero alpha (1/255) activates Windows 10's deep Gaussian Acrylic blur
-                    // without tinting it, so WPF's WindowTint layer owns the exact theme color and slider alpha.
-                    GradientColor = 0x01808080
-                }
-                : new NativeMethods.AccentPolicy
-                {
-                    AccentState = NativeMethods.ACCENT_ENABLE_BLURBEHIND
-                };
+            var accent = new NativeMethods.AccentPolicy
+            {
+                AccentState = NativeMethods.ACCENT_ENABLE_BLURBEHIND
+            };
 
             var size = Marshal.SizeOf<NativeMethods.AccentPolicy>();
             var pointer = Marshal.AllocHGlobal(size);
@@ -96,11 +84,23 @@ internal static class WindowBlur
         }
 
         var dpi = VisualTreeHelper.GetDpi(window);
-        var width = (int)Math.Ceiling(window.ActualWidth * dpi.DpiScaleX);
-        var height = (int)Math.Ceiling(window.ActualHeight * dpi.DpiScaleY);
-        var diameter = (int)Math.Round(cornerRadius * 2 * dpi.DpiScaleX);
+        int width;
+        int height;
+        if (NativeMethods.GetWindowRect(handle, out var rect) && rect.Width > 0 && rect.Height > 0)
+        {
+            width = rect.Width;
+            height = rect.Height;
+        }
+        else
+        {
+            width = (int)Math.Ceiling(window.ActualWidth * dpi.DpiScaleX);
+            height = (int)Math.Ceiling(window.ActualHeight * dpi.DpiScaleY);
+        }
 
-        var region = NativeMethods.CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
+        var diameterX = (int)Math.Round(cornerRadius * 2 * dpi.DpiScaleX);
+        var diameterY = (int)Math.Round(cornerRadius * 2 * dpi.DpiScaleY);
+
+        var region = NativeMethods.CreateRoundRectRgn(0, 0, width + 1, height + 1, diameterX, diameterY);
         if (region != IntPtr.Zero)
         {
             // The system owns the region after a successful call.
