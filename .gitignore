@@ -4,4 +4,6 @@ obj/
 *.user
 TestResults/
 artifacts/
+Releases/
+publish/
 *.log

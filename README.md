@@ -22,14 +22,14 @@ Offline, in one keystroke.
 
 Press <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>, drag over any text, press <kbd>Enter</kbd>. It's in your clipboard.
 
-- **Private.** Recognition runs on your PC. No network, no account, no telemetry.
+- **Private.** Recognition runs locally on your PC. No account, no telemetry.
 - **Bilingual.** English and Russian, even mixed in one line, without language packs.
 - **Quiet.** Lives in the tray and idles in Windows efficiency mode.
 
 ## Install
 
-[Download](https://github.com/mole88/snipglass/releases/latest) `Snipglass-win-Setup.exe`. It installs for your user only and keeps itself up to date.
-Prefer no installer? Take `Snipglass-win-Portable.zip`.
+[Download](https://github.com/mole88/snipglass/releases/latest) `Snipglass-win-x64-Setup.exe`. It installs for your user only and updates from GitHub Releases.
+Prefer fully offline, no installer? Take `Snipglass-win-x64-Portable.zip` (ARM64 builds are also on the releases page).
 
 Windows 10 1809 or later, x64 or ARM64.
 
