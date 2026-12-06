@@ -8,6 +8,6 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\TextSnap\TextSnap.csproj" />
+    <ProjectReference Include="..\..\src\Snipglass\Snipglass.csproj" />
   </ItemGroup>
 </Project>

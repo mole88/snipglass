@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Snipglass</RootNamespace>
+    <AssemblyName>Snipglass</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnableDefaultApplicationDefinition>true</EnableDefaultApplicationDefinition>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ExtraOcrModels Include="Resources\OcrModels\v5\*.*" />
+    <EmbeddedResource Include="Resources\OcrModels\v5\*.*" LogicalName="OcrModels.v5.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(NuGetPackageRoot)rapidocrnet\4.2.0\models\v5\*.*"
+                      Condition="Exists('$(NuGetPackageRoot)rapidocrnet\4.2.0\models\v5')"
+                      LogicalName="OcrModels.v5.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="CopyExtraOcrModelsBuild" AfterTargets="Build">
+    <Copy SourceFiles="@(ExtraOcrModels)" DestinationFolder="$(TargetDir)models\v5\" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyExtraOcrModelsPublish" AfterTargets="Publish">
+    <Copy SourceFiles="@(ExtraOcrModels)" DestinationFolder="$(PublishDir)models\v5\" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

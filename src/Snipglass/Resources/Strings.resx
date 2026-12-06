@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Snipglass</value>
+  </data>
+  <data name="Tray_ToolTipFormat" xml:space="preserve">
+    <value>Snipglass — {0}</value>
+  </data>
+  <data name="Menu_Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="Menu_Capture" xml:space="preserve">
+    <value>Распознать область</value>
+  </data>
+  <data name="Menu_LastResult" xml:space="preserve">
+    <value>Последний результат</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>Настройки…</value>
+  </data>
+  <data name="Overlay_HintAction" xml:space="preserve">
+    <value>Выделите область с текстом</value>
+  </data>
+  <data name="Capture_ErrorTitle" xml:space="preserve">
+    <value>Ошибка захвата</value>
+  </data>
+  <data name="Capture_DebugSaved" xml:space="preserve">
+    <value>Фрагмент сохранён: {0}</value>
+  </data>
+  <data name="Capture_DebugFolder" xml:space="preserve">
+    <value>%TEMP%\Snipglass</value>
+  </data>
+  <data name="Result_Title" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="Result_Recognizing" xml:space="preserve">
+    <value>Распознаю…</value>
+  </data>
+  <data name="Result_NotFound" xml:space="preserve">
+    <value>Текст не найден</value>
+  </data>
+  <data name="Result_CaptureAgain" xml:space="preserve">
+    <value>Выделить снова</value>
+  </data>
+  <data name="Result_Copy" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="Result_Copied" xml:space="preserve">
+    <value>Скопировано</value>
+  </data>
+  <data name="Result_Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="Result_MergeLines" xml:space="preserve">
+    <value>Объединить строки</value>
+  </data>
+  <data name="Result_Language" xml:space="preserve">
+    <value>Язык распознавания</value>
+  </data>
+  <data name="Result_LinesWordOne" xml:space="preserve">
+    <value>строка</value>
+  </data>
+  <data name="Result_LinesWordFew" xml:space="preserve">
+    <value>строки</value>
+  </data>
+  <data name="Result_LinesWordMany" xml:space="preserve">
+    <value>строк</value>
+  </data>
+  <data name="Result_CharsWordOne" xml:space="preserve">
+    <value>символ</value>
+  </data>
+  <data name="Result_CharsWordFew" xml:space="preserve">
+    <value>символа</value>
+  </data>
+  <data name="Result_CharsWordMany" xml:space="preserve">
+    <value>символов</value>
+  </data>
+  <data name="Result_OpenLanguageSettings" xml:space="preserve">
+    <value>Параметры языка</value>
+  </data>
+  <data name="Result_CopyFailed" xml:space="preserve">
+    <value>Не удалось записать в буфер обмена, попробуйте ещё раз</value>
+  </data>
+  <data name="Result_CopyShortcutEnter" xml:space="preserve">
+    <value>⏎</value>
+  </data>
+  <data name="Result_CopyShortcutCtrlEnter" xml:space="preserve">
+    <value>Ctrl+⏎</value>
+  </data>
+  <data name="Result_MergeLinesActive" xml:space="preserve">
+    <value>Объединение строк: включено</value>
+  </data>
+  <data name="Result_MergeLinesInactive" xml:space="preserve">
+    <value>Объединение строк: выключено</value>
+  </data>
+  <data name="Result_LanguageUnavailable" xml:space="preserve">
+    <value>Смена языка доступна только сразу после захвата</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Settings_Hotkey" xml:space="preserve">
+    <value>Горячая клавиша</value>
+  </data>
+  <data name="Settings_Reset" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="Settings_HotkeyBusy" xml:space="preserve">
+    <value>Сочетание занято другой программой</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Язык распознавания</value>
+  </data>
+  <data name="Settings_AutoLanguage" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Settings_AutoLanguageFull" xml:space="preserve">
+    <value>Авто (Русский + English)</value>
+  </data>
+  <data name="Ocr_LangRuEn" xml:space="preserve">
+    <value>Русский + English</value>
+  </data>
+  <data name="Ocr_LangEn" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Settings_AddLanguage" xml:space="preserve">
+    <value>Добавить язык</value>
+  </data>
+  <data name="Settings_ShowResultWindow" xml:space="preserve">
+    <value>Показывать окно с текстом</value>
+  </data>
+  <data name="Settings_MergeLines" xml:space="preserve">
+    <value>Объединять строки</value>
+  </data>
+  <data name="Settings_EnterCopies" xml:space="preserve">
+    <value>Копировать по Enter</value>
+  </data>
+  <data name="Settings_Autostart" xml:space="preserve">
+    <value>Запускать вместе с Windows</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Settings_ThemeSystem" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Settings_NoLanguages" xml:space="preserve">
+    <value>Нет языков распознавания</value>
+  </data>
+  <data name="FirstRun_Notification" xml:space="preserve">
+    <value>Snipglass работает в трее. Нажмите {0}, чтобы распознать текст с экрана</value>
+  </data>
+  <data name="Hotkey_Prompt" xml:space="preserve">
+    <value>Нажмите сочетание…</value>
+  </data>
+  <data name="Hotkey_NeedModifier" xml:space="preserve">
+    <value>Добавьте Ctrl, Alt, Shift или Win</value>
+  </data>
+  <data name="Hotkey_Invalid" xml:space="preserve">
+    <value>Недопустимое сочетание</value>
+  </data>
+  <data name="Hotkey_Busy" xml:space="preserve">
+    <value>Занято</value>
+  </data>
+  <data name="Settings_Transparency" xml:space="preserve">
+    <value>Прозрачность</value>
+  </data>
+</root>

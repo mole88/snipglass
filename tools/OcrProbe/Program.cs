@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Windows.Media.Imaging;
-using TextSnap.Services;
+using Snipglass.Services;
 
 internal static class Program
 {
@@ -9,7 +9,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        var path = Path.GetFullPath(args.Length > 0 ? args[0] : "ocr_ru.png");
+        var path = Path.GetFullPath(args.Length > 0 ? args[0] : Path.Combine("tests", "assets", "ocr_ru.png"));
         var image = new BitmapImage();
         image.BeginInit();
         image.CacheOption = BitmapCacheOption.OnLoad;
