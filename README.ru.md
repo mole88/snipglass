@@ -11,10 +11,7 @@
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.webp">
-  <img src="docs/assets/demo-light.webp" width="820" alt="Win+Shift+Q, выделить область, Enter: текст в буфере обмена">
-</picture>
+<img src="docs/assets/demo.webp" width="820" alt="Win+Shift+Q, выделить код на паузе в видео, Ctrl+V: текст вставлен">
 
 </div>
 
@@ -25,6 +22,8 @@
 - **Приватно.** Распознавание идёт локально на вашем компьютере. Без аккаунта и телеметрии.
 - **Два языка.** Русский и английский, даже вперемешку в одной строке, без языковых пакетов.
 - **Незаметно.** Живёт в трее и в простое работает в режиме эффективности Windows.
+
+<p align="center"><img src="docs/assets/settings.webp" width="640" alt="Светлое и тёмное стекло, настраиваемая прозрачность, окно результата"></p>
 
 ## Установка
 

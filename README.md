@@ -11,10 +11,7 @@ Offline, in one keystroke.
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.webp">
-  <img src="docs/assets/demo-light.webp" width="820" alt="Win+Shift+Q, select an area, press Enter: the text is in the clipboard">
-</picture>
+<img src="docs/assets/demo.webp" width="820" alt="Win+Shift+Q, select code in a paused video, Ctrl+V: the text is pasted">
 
 </div>
 
@@ -25,6 +22,8 @@ Press <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>, drag over any text, press <k
 - **Private.** Recognition runs locally on your PC. No account, no telemetry.
 - **Bilingual.** English and Russian, even mixed in one line, without language packs.
 - **Quiet.** Lives in the tray and idles in Windows efficiency mode.
+
+<p align="center"><img src="docs/assets/settings.webp" width="640" alt="Light and dark glass, adjustable transparency, result window"></p>
 
 ## Install
 
