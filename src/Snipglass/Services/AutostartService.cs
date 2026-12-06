@@ -7,6 +7,7 @@ public sealed class AutostartService
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "Snipglass";
+    private const string LegacyValueName = "TextSnap";
 
     public bool IsEnabled
     {
@@ -38,10 +39,12 @@ public sealed class AutostartService
             if (enabled)
             {
                 key.SetValue(ValueName, $"\"{ExecutablePath}\" --background");
+                key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
             }
             else
             {
                 key.DeleteValue(ValueName, throwOnMissingValue: false);
+                key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
             }
         }
         catch (Exception ex)
@@ -56,6 +59,40 @@ public sealed class AutostartService
         if (IsEnabled)
         {
             SetEnabled(true);
+            return;
+        }
+
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            if (key?.GetValue(LegacyValueName) is not null)
+            {
+                key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
+                SetEnabled(true);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to migrate legacy autostart", ex);
+        }
+    }
+
+    public static void RemoveAllEntries()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            if (key is null)
+            {
+                return;
+            }
+
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
+            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to remove autostart entries", ex);
         }
     }
 

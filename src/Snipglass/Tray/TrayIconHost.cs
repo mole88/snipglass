@@ -2,7 +2,6 @@ using System.Drawing;
 using System.Windows;
 using System.Windows.Controls;
 using H.NotifyIcon;
-using Microsoft.Win32;
 using Snipglass.Resources;
 using Wpf.Ui.Controls;
 using MenuItem = System.Windows.Controls.MenuItem;
@@ -26,20 +25,22 @@ public sealed class TrayIconHost : IDisposable
         // The icon only opens a menu that is already assigned, and TrayContextMenuOpen fires after
         // opening. So build the menu up front and refresh it in the preview event, before it is shown.
         _icon.PreviewTrayContextMenuOpen += (_, _) => RebuildMenu();
-        _icon.Icon = _currentIcon = TrayIconFactory.Create(TrayIconFactory.IsLightTaskbar());
+        _icon.Icon = _currentIcon = TrayIconFactory.Create();
         RebuildMenu();
         _icon.ForceCreate(enablesEfficiencyMode: false);
-        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
     }
 
     public event Action? CaptureRequested;
     public event Action? LastResultRequested;
     public event Action? SettingsRequested;
+    public event Action? UpdateRestartRequested;
     public event Action? ExitRequested;
 
     public bool LastResultAvailable { get; set; }
 
     public string HotkeyText { get; set; } = string.Empty;
+
+    public string? PendingUpdateVersion { get; set; }
 
     public string ToolTip
     {
@@ -48,28 +49,6 @@ public sealed class TrayIconHost : IDisposable
 
     public void ShowNotification(string title, string message) =>
         _icon.ShowNotification(title, message, sound: false);
-
-    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
-    {
-        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
-        {
-            RefreshIconTheme();
-        }
-    }
-
-    public void RefreshIconTheme()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        var previous = _currentIcon;
-        var next = TrayIconFactory.Create(TrayIconFactory.IsLightTaskbar());
-        _currentIcon = next;
-        _icon.Icon = next;
-        previous?.Dispose();
-    }
 
     private void RebuildMenu()
     {
@@ -88,6 +67,13 @@ public sealed class TrayIconHost : IDisposable
         menu.Items.Add(new Separator());
         menu.Items.Add(CreateItem(Strings.Menu_Settings, () => SettingsRequested?.Invoke(), SymbolRegular.Settings20));
         menu.Items.Add(new Separator());
+        if (!string.IsNullOrWhiteSpace(PendingUpdateVersion))
+        {
+            menu.Items.Add(CreateItem(Strings.MenuUpdateReady(PendingUpdateVersion),
+                () => UpdateRestartRequested?.Invoke(), SymbolRegular.ArrowSync20));
+            menu.Items.Add(new Separator());
+        }
+
         menu.Items.Add(CreateItem(Strings.Menu_Exit, () => ExitRequested?.Invoke(), SymbolRegular.SignOut20));
         _icon.ContextMenu = menu;
     }
@@ -110,7 +96,6 @@ public sealed class TrayIconHost : IDisposable
         }
 
         _disposed = true;
-        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         _icon.Dispose();
         _currentIcon?.Dispose();
         _currentIcon = null;

@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Snipglass.Models;
 using Snipglass.Services;
+using Snipglass.Tray;
 using Snipglass.ViewModels;
 using Snipglass.Views;
 using Snipglass.Views.Controls;
@@ -125,7 +126,7 @@ public class UiSmokeTests
             Assert.NotNull(settingsWindow.Icon);
             var settingsContent = Assert.IsAssignableFrom<FrameworkElement>(settingsWindow.Content);
             settingsContent.Measure(new Size(settingsWindow.Width, 900));
-            Assert.InRange(settingsContent.DesiredSize.Height, 250, 600);
+            Assert.InRange(settingsContent.DesiredSize.Height, 250, 660);
             settingsWindow.Close();
             hotkeys.Dispose();
 
@@ -286,6 +287,20 @@ public class UiSmokeTests
             var mapped = backdrop.ToImageRect(new Rect(-1920, 0, 1920, 1080), blurred);
             Assert.Equal(0, mapped.X, 3);
             Assert.Equal(320, mapped.Width, 3);
+        });
+    }
+
+    [Fact]
+    public void Tray_icon_and_app_icon_load_from_embedded_resource()
+    {
+        using var trayIcon = TrayIconFactory.Create(false);
+        Assert.True(trayIcon.Width > 0 && trayIcon.Height > 0);
+
+        RunOnSta(() =>
+        {
+            var appIcon = TrayIconFactory.CreateAppIcon();
+            Assert.NotNull(appIcon);
+            Assert.True(appIcon.Width > 0 && appIcon.Height > 0);
         });
     }
 

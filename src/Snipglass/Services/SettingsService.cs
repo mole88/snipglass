@@ -10,12 +10,23 @@ public sealed class SettingsService
 
     private readonly string _directory;
     private readonly string _path;
+    private readonly string? _legacyPath;
 
     public SettingsService()
+        : this(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Snipglass"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TextSnap"))
     {
-        _directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Snipglass");
-        _path = Path.Combine(_directory, "settings.json");
+    }
+
+    internal SettingsService(string directory, string? legacyDirectory = null)
+    {
+        _directory = directory;
+        _path = Path.Combine(directory, "settings.json");
+        _legacyPath = string.IsNullOrWhiteSpace(legacyDirectory)
+            ? null
+            : Path.Combine(legacyDirectory, "settings.json");
+        MigrateLegacyIfNeeded();
     }
 
     public AppSettings Settings { get; private set; } = new();
@@ -53,6 +64,24 @@ public sealed class SettingsService
         if (!File.Exists(_path))
         {
             Save();
+        }
+    }
+
+    private void MigrateLegacyIfNeeded()
+    {
+        if (string.IsNullOrWhiteSpace(_legacyPath) || File.Exists(_path) || !File.Exists(_legacyPath))
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            File.Copy(_legacyPath, _path, overwrite: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to migrate legacy settings", ex);
         }
     }
 

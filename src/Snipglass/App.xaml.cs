@@ -19,6 +19,7 @@ public partial class App : Application
     private AppController? _controller;
     private AutostartService? _autostart;
     private ThemeService? _theme;
+    private UpdateService? _updates;
     private SettingsWindow? _settingsWindow;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -52,6 +53,8 @@ public partial class App : Application
         _settings.Load();
         _settings.SaveDefaultsIfMissing();
 
+        LocalizationService.Apply(LocalizationService.ParseCliOverride(e.Args) ?? _settings.Settings.UiLanguage);
+
         _theme = new ThemeService();
         GlassPalette.SetTransparency(_settings.Settings.GlassTransparency);
         _theme.Apply(_settings.Settings.Theme);
@@ -78,8 +81,19 @@ public partial class App : Application
         _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, hotkey);
         if (!_hotkeys.TryRegister(hotkey))
         {
-            _tray.ShowNotification(Strings.AppName, $"Сочетание {hotkey} занято другой программой.");
+            _tray.ShowNotification(Strings.AppName, Strings.HotkeyBusyNotification(hotkey.ToString()));
         }
+
+        _updates = new UpdateService();
+        _updates.UpdateReady += version => Dispatcher.BeginInvoke(() =>
+        {
+            if (_tray is not null)
+            {
+                _tray.PendingUpdateVersion = version;
+            }
+        });
+        _tray.UpdateRestartRequested += () => _updates?.ApplyAndRestart();
+        _updates.StartBackgroundChecks();
 
         PowerThrottling.EnableEfficiency();
 
@@ -115,7 +129,9 @@ public partial class App : Application
         });
     }
 
-    private void OpenSettings()
+    private void OpenSettings() => OpenSettingsAt(position: null);
+
+    private void OpenSettingsAt(Point? position)
     {
         if (_settings is null || _hotkeys is null || _theme is null || _autostart is null || _ocr is null)
         {
@@ -130,6 +146,13 @@ public partial class App : Application
 
         var viewModel = new SettingsViewModel(_settings, _ocr, _autostart);
         var window = new SettingsWindow(viewModel, _hotkeys, _theme);
+        if (position is { } pos)
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = pos.X;
+            window.Top = pos.Y;
+        }
+
         window.HotkeyRegistered += (_, hk) =>
         {
             if (_tray is not null)
@@ -138,14 +161,43 @@ public partial class App : Application
                 _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, hk);
             }
         };
-        window.Closed += (_, _) => _settingsWindow = null;
+        window.UiLanguageChanged += (_, _) => ReopenSettingsAfterLanguageChange(window);
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_settingsWindow, window))
+            {
+                _settingsWindow = null;
+            }
+        };
         _settingsWindow = window;
         window.Show();
         window.Activate();
     }
 
+    private void ReopenSettingsAfterLanguageChange(SettingsWindow current)
+    {
+        if (_tray is not null)
+        {
+            var activeHotkey = _hotkeys?.RegisteredHotkey
+                ?? Hotkey.TryParse(_settings?.Settings.Hotkey)
+                ?? Hotkey.Default;
+            _tray.ToolTip = string.Format(Strings.TrayToolTipFormat, activeHotkey);
+        }
+
+        var pos = new Point(current.Left, current.Top);
+        if (ReferenceEquals(_settingsWindow, current))
+        {
+            _settingsWindow = null;
+        }
+
+        current.Close();
+        OpenSettingsAt(pos);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        _updates?.ApplyOnExitIfPending();
+        _updates?.Dispose();
         _controller?.Dispose();
         _ocr?.Dispose();
         _hotkeys?.Dispose();
