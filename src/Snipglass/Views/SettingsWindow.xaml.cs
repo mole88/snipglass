@@ -19,6 +19,7 @@ public partial class SettingsWindow : Window
     private readonly HotkeyService _hotkeys;
     private readonly ThemeService _theme;
     private bool _suppressTheme;
+    private bool _suppressUiLanguage;
     private Hotkey? _pausedHotkey;
 
     public SettingsWindow(SettingsViewModel viewModel, HotkeyService hotkeys, ThemeService theme)
@@ -39,6 +40,7 @@ public partial class SettingsWindow : Window
         LanguagePicker.SelectionChanged += (_, value) => _vm.OcrLanguage = value as string;
         PopulateLanguages();
         SelectTheme(_vm.Theme);
+        SelectUiLanguage(_vm.UiLanguage);
 
         SourceInitialized += OnSourceInitialized;
         SizeChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
@@ -54,6 +56,7 @@ public partial class SettingsWindow : Window
     }
 
     public event EventHandler<Hotkey>? HotkeyRegistered;
+    public event EventHandler? UiLanguageChanged;
 
     private void OnThemeApplied(object? sender, EventArgs e)
     {
@@ -161,6 +164,32 @@ public partial class SettingsWindow : Window
 
         _vm.Theme = mode;
         _theme.Apply(mode);
+    }
+
+    private void SelectUiLanguage(string? tag)
+    {
+        var normalized = LocalizationService.NormalizeTag(tag);
+        _suppressUiLanguage = true;
+        UiLangAutoOption.IsChecked = normalized is null;
+        UiLangEnOption.IsChecked = normalized == "en";
+        UiLangRuOption.IsChecked = normalized == "ru";
+        _suppressUiLanguage = false;
+    }
+
+    private void OnUiLanguageOptionChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiLanguage)
+        {
+            return;
+        }
+
+        string? lang = sender == UiLangEnOption ? "en"
+            : sender == UiLangRuOption ? "ru"
+            : null;
+
+        _vm.UiLanguage = lang;
+        LocalizationService.Apply(lang);
+        UiLanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnHotkeyRecordingStarted(object? sender, EventArgs e)

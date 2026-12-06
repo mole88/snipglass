@@ -33,6 +33,9 @@ public partial class SettingsViewModel : ObservableObject
     private AppThemeMode _theme;
 
     [ObservableProperty]
+    private string? _uiLanguage;
+
+    [ObservableProperty]
     private double _glassTransparency;
 
     private DispatcherTimer? _saveTransparencyTimer;
@@ -52,6 +55,7 @@ public partial class SettingsViewModel : ObservableObject
         _enterCopies = s.EnterCopies;
         _autostart = s.Autostart;
         _theme = s.Theme;
+        _uiLanguage = LocalizationService.NormalizeTag(s.UiLanguage);
         _glassTransparency = Math.Clamp(s.GlassTransparency, 0, 1);
         _availableLanguages = _ocr.GetAvailableLanguages();
     }
@@ -119,6 +123,9 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnThemeChanged(AppThemeMode value) =>
         _settings.Update(s => s.Theme = value);
+
+    partial void OnUiLanguageChanged(string? value) =>
+        _settings.Update(s => s.UiLanguage = value);
 
     partial void OnOcrLanguageChanged(string? value) =>
         _settings.Update(s => s.OcrLanguage = value);

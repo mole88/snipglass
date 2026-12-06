@@ -1,3 +1,4 @@
+using System.Globalization;
 using Snipglass.Resources;
 
 namespace Snipglass.Services;
@@ -8,11 +9,18 @@ public static class ResultStatus
         $"{lineCount} {Plural(lineCount, Strings.LinesWordOne, Strings.LinesWordFew, Strings.LinesWordMany)} · " +
         $"{charCount} {Plural(charCount, Strings.CharsWordOne, Strings.CharsWordFew, Strings.CharsWordMany)}";
 
-    // Russian plural rules: 1 / 2-4 / rest, with the 11-14 exception.
-    public static string Plural(int count, string one, string few, string many)
+    public static string Plural(int count, string one, string few, string many, CultureInfo? culture = null)
     {
-        var mod100 = Math.Abs(count) % 100;
-        var mod10 = Math.Abs(count) % 10;
+        var abs = Math.Abs(count);
+        var lang = (culture ?? Strings.Culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
+        if (lang is not ("ru" or "uk" or "be" or "sr" or "hr" or "bs"))
+        {
+            return abs == 1 ? one : many;
+        }
+
+        // Slavic plural rules: 1 / 2-4 / rest, with the 11-14 exception.
+        var mod100 = abs % 100;
+        var mod10 = abs % 10;
 
         if (mod100 is >= 11 and <= 14)
         {

@@ -17,6 +17,9 @@ public sealed class AppSettings
 
     public AppThemeMode Theme { get; set; } = AppThemeMode.System;
 
+    // null = Auto (OS UI language), "en", or "ru".
+    public string? UiLanguage { get; set; }
+
     // Glass transparency: 0 = nearly opaque, 1 = most transparent.
     public double GlassTransparency { get; set; } = 0.6;
 }

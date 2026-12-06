@@ -1,7 +1,10 @@
+using System.Globalization;
+using Snipglass.Resources;
 using Snipglass.Services;
 
 namespace Snipglass.Tests;
 
+[Collection("Localization")]
 public class ResultStatusTests
 {
     [Theory]
@@ -17,12 +20,54 @@ public class ResultStatusTests
     [InlineData(0, "строк")]
     public void Russian_plural_rules(int count, string expected)
     {
-        Assert.Equal(expected, ResultStatus.Plural(count, "строка", "строки", "строк"));
+        var ru = CultureInfo.GetCultureInfo("ru-RU");
+        Assert.Equal(expected, ResultStatus.Plural(count, "строка", "строки", "строк", ru));
+    }
+
+    [Theory]
+    [InlineData(0, "lines")]
+    [InlineData(1, "line")]
+    [InlineData(2, "lines")]
+    [InlineData(4, "lines")]
+    [InlineData(11, "lines")]
+    [InlineData(21, "lines")]
+    [InlineData(101, "lines")]
+    public void English_plural_rules(int count, string expected)
+    {
+        var en = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal(expected, ResultStatus.Plural(count, "line", "lines", "lines", en));
     }
 
     [Fact]
-    public void Build_combines_lines_and_chars()
+    public void Build_combines_lines_and_chars_in_russian()
     {
-        Assert.Equal("2 строки · 56 символов", ResultStatus.Build(2, 56));
+        var previous = Strings.Culture;
+        try
+        {
+            Strings.Culture = CultureInfo.GetCultureInfo("ru-RU");
+            Assert.Equal("2 строки · 56 символов", ResultStatus.Build(2, 56));
+            Assert.Equal("1 строка · 1 символ", ResultStatus.Build(1, 1));
+        }
+        finally
+        {
+            Strings.Culture = previous;
+        }
+    }
+
+    [Fact]
+    public void Build_combines_lines_and_chars_in_english()
+    {
+        var previous = Strings.Culture;
+        try
+        {
+            Strings.Culture = CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal("1 line · 1 char", ResultStatus.Build(1, 1));
+            Assert.Equal("2 lines · 56 chars", ResultStatus.Build(2, 56));
+            Assert.Equal("0 lines · 21 chars", ResultStatus.Build(0, 21));
+        }
+        finally
+        {
+            Strings.Culture = previous;
+        }
     }
 }

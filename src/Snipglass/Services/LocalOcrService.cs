@@ -163,7 +163,7 @@ public sealed class LocalOcrService : IOcrService, IDisposable
         catch (Exception ex)
         {
             Log.Error("Local PP-OCRv5 recognition failed", ex);
-            return OcrOutcome.Failure("Не удалось распознать текст.");
+            return OcrOutcome.Failure(Strings.Ocr_Failed);
         }
     }
 

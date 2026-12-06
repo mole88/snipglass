@@ -65,79 +65,82 @@
     <value>Snipglass — {0}</value>
   </data>
   <data name="Menu_Exit" xml:space="preserve">
-    <value>Выход</value>
+    <value>Exit</value>
   </data>
   <data name="Menu_Capture" xml:space="preserve">
-    <value>Распознать область</value>
+    <value>Capture text</value>
   </data>
   <data name="Menu_LastResult" xml:space="preserve">
-    <value>Последний результат</value>
+    <value>Last result</value>
   </data>
   <data name="Menu_Settings" xml:space="preserve">
-    <value>Настройки…</value>
+    <value>Settings…</value>
+  </data>
+  <data name="Menu_UpdateReady" xml:space="preserve">
+    <value>Restart to update (v{0})</value>
   </data>
   <data name="Overlay_HintAction" xml:space="preserve">
-    <value>Выделите область с текстом</value>
+    <value>Select an area with text</value>
   </data>
   <data name="Capture_ErrorTitle" xml:space="preserve">
-    <value>Ошибка захвата</value>
+    <value>Capture error</value>
   </data>
   <data name="Capture_DebugSaved" xml:space="preserve">
-    <value>Фрагмент сохранён: {0}</value>
+    <value>Fragment saved: {0}</value>
   </data>
   <data name="Capture_DebugFolder" xml:space="preserve">
     <value>%TEMP%\Snipglass</value>
   </data>
   <data name="Result_Title" xml:space="preserve">
-    <value>Текст</value>
+    <value>Text</value>
   </data>
   <data name="Result_Recognizing" xml:space="preserve">
-    <value>Распознаю…</value>
+    <value>Recognizing…</value>
   </data>
   <data name="Result_NotFound" xml:space="preserve">
-    <value>Текст не найден</value>
+    <value>No text found</value>
   </data>
   <data name="Result_CaptureAgain" xml:space="preserve">
-    <value>Выделить снова</value>
+    <value>Capture again</value>
   </data>
   <data name="Result_Copy" xml:space="preserve">
-    <value>Копировать</value>
+    <value>Copy</value>
   </data>
   <data name="Result_Copied" xml:space="preserve">
-    <value>Скопировано</value>
+    <value>Copied</value>
   </data>
   <data name="Result_Close" xml:space="preserve">
-    <value>Закрыть</value>
+    <value>Close</value>
   </data>
   <data name="Result_MergeLines" xml:space="preserve">
-    <value>Объединить строки</value>
+    <value>Merge lines</value>
   </data>
   <data name="Result_Language" xml:space="preserve">
-    <value>Язык распознавания</value>
+    <value>Recognition language</value>
   </data>
   <data name="Result_LinesWordOne" xml:space="preserve">
-    <value>строка</value>
+    <value>line</value>
   </data>
   <data name="Result_LinesWordFew" xml:space="preserve">
-    <value>строки</value>
+    <value>lines</value>
   </data>
   <data name="Result_LinesWordMany" xml:space="preserve">
-    <value>строк</value>
+    <value>lines</value>
   </data>
   <data name="Result_CharsWordOne" xml:space="preserve">
-    <value>символ</value>
+    <value>char</value>
   </data>
   <data name="Result_CharsWordFew" xml:space="preserve">
-    <value>символа</value>
+    <value>chars</value>
   </data>
   <data name="Result_CharsWordMany" xml:space="preserve">
-    <value>символов</value>
+    <value>chars</value>
   </data>
   <data name="Result_OpenLanguageSettings" xml:space="preserve">
-    <value>Параметры языка</value>
+    <value>Language settings</value>
   </data>
   <data name="Result_CopyFailed" xml:space="preserve">
-    <value>Не удалось записать в буфер обмена, попробуйте ещё раз</value>
+    <value>Could not copy to clipboard, please try again</value>
   </data>
   <data name="Result_CopyShortcutEnter" xml:space="preserve">
     <value>⏎</value>
@@ -146,87 +149,105 @@
     <value>Ctrl+⏎</value>
   </data>
   <data name="Result_MergeLinesActive" xml:space="preserve">
-    <value>Объединение строк: включено</value>
+    <value>Merge lines: on</value>
   </data>
   <data name="Result_MergeLinesInactive" xml:space="preserve">
-    <value>Объединение строк: выключено</value>
+    <value>Merge lines: off</value>
   </data>
   <data name="Result_LanguageUnavailable" xml:space="preserve">
-    <value>Смена языка доступна только сразу после захвата</value>
+    <value>Language can only be changed right after capture</value>
   </data>
   <data name="Settings_Title" xml:space="preserve">
-    <value>Настройки</value>
+    <value>Settings</value>
   </data>
   <data name="Settings_Hotkey" xml:space="preserve">
-    <value>Горячая клавиша</value>
+    <value>Shortcut</value>
   </data>
   <data name="Settings_Reset" xml:space="preserve">
-    <value>Сбросить</value>
+    <value>Reset</value>
   </data>
   <data name="Settings_HotkeyBusy" xml:space="preserve">
-    <value>Сочетание занято другой программой</value>
+    <value>Shortcut is used by another app</value>
   </data>
   <data name="Settings_Language" xml:space="preserve">
-    <value>Язык распознавания</value>
+    <value>OCR language</value>
   </data>
   <data name="Settings_AutoLanguage" xml:space="preserve">
-    <value>Авто</value>
+    <value>Auto</value>
   </data>
   <data name="Settings_AutoLanguageFull" xml:space="preserve">
-    <value>Авто (Русский + English)</value>
+    <value>Auto (English + Russian)</value>
   </data>
   <data name="Ocr_LangRuEn" xml:space="preserve">
-    <value>Русский + English</value>
+    <value>Russian + English</value>
   </data>
   <data name="Ocr_LangEn" xml:space="preserve">
     <value>English</value>
   </data>
   <data name="Settings_AddLanguage" xml:space="preserve">
-    <value>Добавить язык</value>
+    <value>Add language</value>
   </data>
   <data name="Settings_ShowResultWindow" xml:space="preserve">
-    <value>Показывать окно с текстом</value>
+    <value>Show result window</value>
   </data>
   <data name="Settings_MergeLines" xml:space="preserve">
-    <value>Объединять строки</value>
+    <value>Merge lines</value>
   </data>
   <data name="Settings_EnterCopies" xml:space="preserve">
-    <value>Копировать по Enter</value>
+    <value>Enter copies text</value>
   </data>
   <data name="Settings_Autostart" xml:space="preserve">
-    <value>Запускать вместе с Windows</value>
+    <value>Start with Windows</value>
   </data>
   <data name="Settings_Theme" xml:space="preserve">
-    <value>Тема</value>
+    <value>Theme</value>
   </data>
   <data name="Settings_ThemeSystem" xml:space="preserve">
-    <value>Авто</value>
+    <value>Auto</value>
   </data>
   <data name="Settings_ThemeLight" xml:space="preserve">
-    <value>Светлая</value>
+    <value>Light</value>
   </data>
   <data name="Settings_ThemeDark" xml:space="preserve">
-    <value>Тёмная</value>
+    <value>Dark</value>
+  </data>
+  <data name="Settings_UiLanguage" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="Settings_UiLanguageAuto" xml:space="preserve">
+    <value>Auto</value>
   </data>
   <data name="Settings_NoLanguages" xml:space="preserve">
-    <value>Нет языков распознавания</value>
-  </data>
-  <data name="FirstRun_Notification" xml:space="preserve">
-    <value>Snipglass работает в трее. Нажмите {0}, чтобы распознать текст с экрана</value>
-  </data>
-  <data name="Hotkey_Prompt" xml:space="preserve">
-    <value>Нажмите сочетание…</value>
-  </data>
-  <data name="Hotkey_NeedModifier" xml:space="preserve">
-    <value>Добавьте Ctrl, Alt, Shift или Win</value>
-  </data>
-  <data name="Hotkey_Invalid" xml:space="preserve">
-    <value>Недопустимое сочетание</value>
-  </data>
-  <data name="Hotkey_Busy" xml:space="preserve">
-    <value>Занято</value>
+    <value>No OCR languages installed</value>
   </data>
   <data name="Settings_Transparency" xml:space="preserve">
-    <value>Прозрачность</value>
+    <value>Transparency</value>
+  </data>
+  <data name="FirstRun_Notification" xml:space="preserve">
+    <value>Snipglass is running in the tray. Press {0} to capture text from your screen</value>
+  </data>
+  <data name="Hotkey_Prompt" xml:space="preserve">
+    <value>Press shortcut…</value>
+  </data>
+  <data name="Hotkey_NeedModifier" xml:space="preserve">
+    <value>Add Ctrl, Alt, Shift, or Win</value>
+  </data>
+  <data name="Hotkey_Invalid" xml:space="preserve">
+    <value>Invalid shortcut</value>
+  </data>
+  <data name="Hotkey_Busy" xml:space="preserve">
+    <value>Busy</value>
+  </data>
+  <data name="Hotkey_BusyNotification" xml:space="preserve">
+    <value>Shortcut {0} is already used by another app.</value>
+  </data>
+  <data name="Ocr_Failed" xml:space="preserve">
+    <value>Could not recognize text.</value>
+  </data>
+  <data name="Ocr_LanguageNotInstalled" xml:space="preserve">
+    <value>No OCR language installed.</value>
+  </data>
+  <data name="Ocr_LanguageNotInstalledFormat" xml:space="preserve">
+    <value>OCR language {0} is not installed.</value>
   </data>
 </root>

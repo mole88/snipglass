@@ -5,6 +5,7 @@ using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 using Snipglass.Models;
+using Snipglass.Resources;
 using WinOcrEngine = Windows.Media.Ocr.OcrEngine;
 using WinOcrLine = Windows.Media.Ocr.OcrLine;
 using WinOcrResult = Windows.Media.Ocr.OcrResult;
@@ -43,8 +44,8 @@ public sealed class WindowsOcrService : IOcrService
             {
                 return OcrOutcome.Failure(
                     string.IsNullOrWhiteSpace(languageTag)
-                        ? "Не установлен язык распознавания."
-                        : $"Не установлен язык распознавания {languageTag}.");
+                        ? Strings.Ocr_LanguageNotInstalled
+                        : Strings.OcrLanguageNotInstalled(languageTag));
             }
 
             var prepared = Preprocess(fragment);
@@ -63,7 +64,7 @@ public sealed class WindowsOcrService : IOcrService
         catch (Exception ex)
         {
             Log.Error("OCR failed", ex);
-            return OcrOutcome.Failure("Не удалось распознать текст.");
+            return OcrOutcome.Failure(Strings.Ocr_Failed);
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Resources;
 
 namespace Snipglass.Resources;
@@ -7,7 +8,9 @@ public static class Strings
     private static readonly ResourceManager Manager =
         new("Snipglass.Resources.Strings", typeof(Strings).Assembly);
 
-    private static string Get(string name) => Manager.GetString(name) ?? name;
+    public static CultureInfo? Culture { get; set; }
+
+    private static string Get(string name) => Manager.GetString(name, Culture) ?? name;
 
     public static string AppName => Get("AppName");
     public static string TrayToolTipFormat => Get("Tray_ToolTipFormat");
@@ -61,6 +64,8 @@ public static class Strings
     public static string Settings_ThemeSystem => Get("Settings_ThemeSystem");
     public static string Settings_ThemeLight => Get("Settings_ThemeLight");
     public static string Settings_ThemeDark => Get("Settings_ThemeDark");
+    public static string Settings_UiLanguage => Get("Settings_UiLanguage");
+    public static string Settings_UiLanguageAuto => Get("Settings_UiLanguageAuto");
     public static string Settings_NoLanguages => Get("Settings_NoLanguages");
     public static string Settings_Transparency => Get("Settings_Transparency");
 
@@ -69,9 +74,21 @@ public static class Strings
     public static string Hotkey_Invalid => Get("Hotkey_Invalid");
     public static string Hotkey_Busy => Get("Hotkey_Busy");
 
+    public static string Ocr_Failed => Get("Ocr_Failed");
+    public static string Ocr_LanguageNotInstalled => Get("Ocr_LanguageNotInstalled");
+
     // Kept as an alias so the toast and result window use the same wording.
     public static string Toast_CopiedTitle => Result_Copied;
 
+    public static string OcrLanguageNotInstalled(string tag) =>
+        string.Format(Culture ?? CultureInfo.CurrentUICulture, Get("Ocr_LanguageNotInstalledFormat"), tag);
+
+    public static string MenuUpdateReady(string version) =>
+        string.Format(Culture ?? CultureInfo.CurrentUICulture, Get("Menu_UpdateReady"), version);
+
+    public static string HotkeyBusyNotification(string hotkey) =>
+        string.Format(Culture ?? CultureInfo.CurrentUICulture, Get("Hotkey_BusyNotification"), hotkey);
+
     public static string FirstRunNotification(string hotkey) =>
-        string.Format(Get("FirstRun_Notification"), hotkey);
+        string.Format(Culture ?? CultureInfo.CurrentUICulture, Get("FirstRun_Notification"), hotkey);
 }

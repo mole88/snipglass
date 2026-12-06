@@ -214,6 +214,41 @@
 
           <Border Style="{StaticResource GlassSeparator}" Margin="16,0,0,0" />
 
+          <Grid MinHeight="50" Margin="16,0,10,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Static res:Strings.Settings_UiLanguage}" Style="{StaticResource GlassRowLabel}" />
+            <Border Grid.Column="1"
+                    Padding="2"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource GlassControlRimBrush}"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource GlassControlBrush}">
+              <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="UiLangAutoOption"
+                             GroupName="UiLanguage"
+                             Style="{StaticResource GlassSegment}"
+                             Content="{x:Static res:Strings.Settings_UiLanguageAuto}"
+                             Checked="OnUiLanguageOptionChecked" />
+                <RadioButton x:Name="UiLangEnOption"
+                             GroupName="UiLanguage"
+                             Style="{StaticResource GlassSegment}"
+                             Content="EN"
+                             Checked="OnUiLanguageOptionChecked" />
+                <RadioButton x:Name="UiLangRuOption"
+                             GroupName="UiLanguage"
+                             Style="{StaticResource GlassSegment}"
+                             Content="RU"
+                             Checked="OnUiLanguageOptionChecked" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Border Style="{StaticResource GlassSeparator}" Margin="16,0,0,0" />
+
           <Grid MinHeight="50" Margin="16,0,14,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />

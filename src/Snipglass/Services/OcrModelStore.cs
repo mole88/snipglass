@@ -126,7 +126,7 @@ public static class OcrModelStore
     {
         var resourceName = $"OcrModels.v5.{fileName}";
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new FileNotFoundException($"Не найден встроенный файл модели OCR: {fileName}");
+            ?? throw new FileNotFoundException($"Embedded OCR model file not found: {fileName}");
 
         if (File.Exists(targetPath) && new FileInfo(targetPath).Length == stream.Length)
         {
