@@ -11,7 +11,7 @@ Offline, in one keystroke.
 
 <br>
 
-<img src="docs/assets/demo.webp" width="820" alt="Win+Shift+Q, select code in a paused video, Ctrl+V: the text is pasted">
+<img src="docs/assets/demo.webp" width="820" alt="Selecting a poster title and pressing Enter to copy the recognized text">
 
 </div>
 
@@ -23,7 +23,14 @@ Press <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>, drag over any text, press <k
 - **Multilingual.** English, Russian, European (DE, FR, ES, PT, IT, PL, TR…), Chinese, Japanese, and Korean out of the box — even mixed with English, no language packs needed. Interface in 9 languages.
 - **Quiet.** Lives in the tray and idles in Windows efficiency mode.
 
-<p align="center"><img src="docs/assets/settings.webp" width="640" alt="Light and dark glass, adjustable transparency, result window"></p>
+## Light and dark themes
+
+The glass picks up the colors behind the window as you drag it. In Settings, adjust the transparency and choose Light, Dark, or Auto to follow Windows.
+
+<p align="center">
+  <img src="docs/assets/settings.webp" width="740" alt="The result window moves over Mount Fuji as the theme changes"><br>
+  <a href="docs/assets/light.png">Light theme</a> &nbsp;·&nbsp; <a href="docs/assets/dark.png">Dark theme</a>
+</p>
 
 ## Install
 
