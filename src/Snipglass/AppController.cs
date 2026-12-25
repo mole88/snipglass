@@ -107,7 +107,6 @@ public sealed class AppController : IDisposable
 
         var settings = _settings.Settings;
         var languageTag = LocalOcrService.NormalizeLanguageTag(settings.OcrLanguage);
-        var backdrop = CreateBackdrop(region);
         _lastSelection = region.GlobalRect;
         _lastWorkArea = region.Monitor.WorkArea;
 
@@ -120,7 +119,7 @@ public sealed class AppController : IDisposable
 
         if (settings.ShowResultWindow)
         {
-            CreateResultWindow(region.GlobalRect, region.Monitor.WorkArea, viewModel, backdrop);
+            CreateResultWindow(region.GlobalRect, region.Monitor.WorkArea, viewModel, region);
         }
 
         var outcome = await _ocr.RecognizeAsync(region.Fragment, languageTag, CancellationToken.None)
@@ -140,7 +139,7 @@ public sealed class AppController : IDisposable
         }
         else
         {
-            HandleWithoutResultWindow(region, viewModel, outcome, backdrop);
+            HandleWithoutResultWindow(region, viewModel, outcome, CreateBackdrop(region));
         }
     }
 
@@ -158,9 +157,9 @@ public sealed class AppController : IDisposable
     }
 
     private void CreateResultWindow(Int32Rect selectionGlobal, Int32Rect workArea,
-        ResultViewModel viewModel, GlassBackdrop? backdrop)
+        ResultViewModel viewModel, CapturedRegion? capture = null)
     {
-        var window = new ResultWindow(_ocr, viewModel, selectionGlobal, workArea, backdrop);
+        var window = new ResultWindow(_ocr, viewModel, selectionGlobal, workArea, capture);
         window.CopyRequested += (_, _) => CopyAndClose();
         window.CloseRequested += (_, _) => CloseResultWindow(saveLast: true);
         window.CaptureAgainRequested += (_, _) =>
@@ -360,7 +359,7 @@ public sealed class AppController : IDisposable
 
         var workArea = _lastWorkArea ?? PrimaryWorkArea();
         var selection = _lastSelection ?? workArea;
-        CreateResultWindow(selection, workArea, viewModel, GlassBackdrop.TryCapture(selection));
+        CreateResultWindow(selection, workArea, viewModel);
         _resultWindow?.ApplyRebuiltText(_lastRawText);
     }
 

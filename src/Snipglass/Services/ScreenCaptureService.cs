@@ -43,9 +43,10 @@ public sealed class ScreenCaptureService : IDisposable
         return monitors;
     }
 
-    public BitmapSource CaptureMonitor(MonitorInfo monitor)
+    public BitmapSource CaptureMonitor(MonitorInfo monitor) => CaptureBounds(monitor.Bounds);
+
+    internal BitmapSource CaptureBounds(Int32Rect bounds)
     {
-        var bounds = monitor.Bounds;
         var hScreen = GetScreenDc();
         var hMemory = NativeMethods.CreateCompatibleDC(hScreen);
         if (hMemory == IntPtr.Zero)

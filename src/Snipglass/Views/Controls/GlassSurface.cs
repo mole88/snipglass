@@ -1,21 +1,16 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Snipglass.Models;
 using Snipglass.Services;
 
 namespace Snipglass.Views.Controls;
 
 /// <summary>
-/// Liquid-glass panel: a pre-blurred piece of the screen behind it, a translucent tint,
-/// a soft top sheen and a light rim. Without a backdrop it falls back to a near-opaque tint.
-/// Children are placed on top of the glass layers.
+/// A shared optical stack over the desktop (window roots) or an existing
+/// capture (overlay hint and toast). Foreground controls stay sharp.
 /// </summary>
-/// <remarks>
-/// The backdrop is blurred once (see <see cref="GlassBackdrop.Blurred"/>); following the window only
-/// updates the brush viewbox, which is cheap enough to do on every move.
-/// </remarks>
 public class GlassSurface : Grid
 {
     public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
@@ -26,49 +21,45 @@ public class GlassSurface : Grid
         nameof(Backdrop), typeof(GlassBackdrop), typeof(GlassSurface),
         new FrameworkPropertyMetadata(null, (d, _) => ((GlassSurface)d).OnBackdropChanged()));
 
-    private readonly ImageBrush _brush;
+    private readonly GlassRefraction _lens = new();
     private readonly Rectangle _backdrop;
-    private readonly Border _tint;
+    private readonly Grid _material = new() { IsHitTestVisible = false };
+    internal Border Tint { get; } = new() { IsHitTestVisible = false };
+    private readonly GlassEdge _edge = new();
     private readonly Border _sheen;
     private readonly Border _rim;
-    private BitmapSource? _image;
+    private DesktopGlass? _desktop;
     private Window? _window;
-    private Rect _lastViewbox = Rect.Empty;
+    private string _tintKey = "GlassTintBrush";
 
     public GlassSurface()
     {
         Background = Brushes.Transparent;
 
-        _brush = new ImageBrush
-        {
-            Stretch = Stretch.Fill,
-            ViewboxUnits = BrushMappingMode.Absolute,
-            TileMode = TileMode.None
-        };
-
         _backdrop = new Rectangle
         {
-            Fill = _brush,
+            Fill = Brushes.White,
+            Effect = _lens,
             IsHitTestVisible = false,
             Visibility = Visibility.Collapsed
         };
         RenderOptions.SetBitmapScalingMode(_backdrop, BitmapScalingMode.Linear);
 
-        _tint = new Border { IsHitTestVisible = false };
         _sheen = new Border { IsHitTestVisible = false };
         _sheen.SetResourceReference(Border.BackgroundProperty, "GlassSheenBrush");
         _rim = new Border { IsHitTestVisible = false, BorderThickness = new Thickness(1) };
         _rim.SetResourceReference(Border.BorderBrushProperty, "GlassRimBrush");
 
         SetZIndex(_backdrop, -30);
-        SetZIndex(_tint, -20);
-        SetZIndex(_sheen, -10);
-        SetZIndex(_rim, 1000);
+        SetZIndex(_material, -20);
+        SetZIndex(_edge, -5);
 
         Children.Add(_backdrop);
-        Children.Add(_tint);
-        Children.Add(_sheen);
-        Children.Add(_rim);
+        _material.Children.Add(Tint);
+        _material.Children.Add(_sheen);
+        _material.Children.Add(_rim);
+        Children.Add(_material);
+        Children.Add(_edge);
 
         SizeChanged += (_, _) =>
         {
@@ -93,8 +84,39 @@ public class GlassSurface : Grid
         set => SetValue(BackdropProperty, value);
     }
 
-    /// <summary>Re-aligns the backdrop with the current on-screen position. Cheap; safe to call often.</summary>
-    public void RefreshBackdrop() => UpdateViewbox();
+    internal void UseDesktop(Window window, string tintKey, CapturedRegion? capture = null)
+    {
+        _tintKey = tintKey;
+        _material.CacheMode = new BitmapCache { SnapsToDevicePixels = true };
+        Tint.SetResourceReference(Border.BackgroundProperty, tintKey);
+        window.SourceInitialized += (_, _) =>
+        {
+            ThemeService.EnsureTransparentSurface(window);
+            _desktop = DesktopGlass.TryCreate(window, capture);
+            capture = null;
+            Backdrop = _desktop?.Backdrop;
+            if (_desktop is null)
+            {
+                Tint.SetResourceReference(Border.BackgroundProperty, "GlassFallbackBrush");
+            }
+        };
+        window.Closed += (_, _) =>
+        {
+            _desktop?.Dispose();
+            _desktop = null;
+            Backdrop = null;
+        };
+    }
+
+    public void RefreshBackdrop()
+    {
+        if (_window is { } window)
+        {
+            _edge.UpdateLighting(window.Left, window.Top);
+        }
+
+        UpdateViewbox();
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -102,11 +124,9 @@ public class GlassSurface : Grid
         if (_window is not null)
         {
             _window.LocationChanged += OnWindowChanged;
-            _window.SizeChanged += OnWindowChanged;
         }
 
-        UpdateShape();
-        UpdateViewbox();
+        RefreshBackdrop();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -114,22 +134,19 @@ public class GlassSurface : Grid
         if (_window is not null)
         {
             _window.LocationChanged -= OnWindowChanged;
-            _window.SizeChanged -= OnWindowChanged;
             _window = null;
         }
     }
 
-    private void OnWindowChanged(object? sender, EventArgs e) => UpdateViewbox();
+    private void OnWindowChanged(object? sender, EventArgs e) => RefreshBackdrop();
 
     private void OnBackdropChanged()
     {
         var backdrop = Backdrop;
-        var image = backdrop?.Blurred;
-        _image = image;
-        _brush.ImageSource = image;
+        _lens.SetSource(backdrop);
         _backdrop.Visibility = backdrop is null ? Visibility.Collapsed : Visibility.Visible;
-        _tint.SetResourceReference(Border.BackgroundProperty, backdrop is null ? "GlassFallbackBrush" : "GlassTintBrush");
-        _lastViewbox = Rect.Empty;
+        Tint.SetResourceReference(Border.BackgroundProperty, backdrop is null ? "GlassFallbackBrush" : _tintKey);
+        UpdateShape();
         UpdateViewbox();
     }
 
@@ -137,12 +154,17 @@ public class GlassSurface : Grid
     {
         var radius = Math.Max(0, CornerRadius);
         var corners = new CornerRadius(radius);
-        _tint.CornerRadius = corners;
+        Tint.CornerRadius = corners;
         _sheen.CornerRadius = corners;
         _rim.CornerRadius = corners;
 
         if (ActualWidth > 0 && ActualHeight > 0)
         {
+            _edge.SetRadius(radius);
+            _lens.SetShape(RenderSize, radius);
+            Tint.OpacityMask = Backdrop is not null ? GlassEdge.CreateTintMask(RenderSize, radius) : null;
+            // Clip the actual WPF surface. A native region queried during SizeToContent
+            // can still have the previous height and crop the last row after OCR.
             var clip = new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight), radius, radius);
             clip.Freeze();
             Clip = clip;
@@ -151,7 +173,7 @@ public class GlassSurface : Grid
 
     private void UpdateViewbox()
     {
-        if (Backdrop is not { } backdrop || _image is not { } image || ActualWidth <= 0 || ActualHeight <= 0)
+        if (Backdrop is not { } backdrop || ActualWidth <= 0 || ActualHeight <= 0)
         {
             return;
         }
@@ -187,14 +209,11 @@ public class GlassSurface : Grid
         }
 
         var screenRect = new Rect(topLeft.X, topLeft.Y, ActualWidth * scaleX, ActualHeight * scaleY);
-        var viewbox = backdrop.ToImageRect(screenRect, image);
-        if (viewbox == _lastViewbox)
+        _lens.SetScreen(screenRect, backdrop.ScreenBounds);
+        if (_window is { IsVisible: true })
         {
-            return;
+            _desktop?.SetViewport(screenRect);
         }
-
-        _lastViewbox = viewbox;
-        _brush.Viewbox = viewbox;
     }
 
     private static Visual GetRoot(Visual visual)
@@ -207,5 +226,4 @@ public class GlassSurface : Grid
 
         return (Visual)current;
     }
-
 }

@@ -19,8 +19,6 @@ namespace Snipglass.Views;
 
 public partial class ResultWindow : Window
 {
-    private const double CornerRadius = 20;
-
     private readonly IOcrService _ocr;
     private readonly ResultViewModel _vm;
     private readonly Int32Rect _selectionGlobal;
@@ -29,7 +27,7 @@ public partial class ResultWindow : Window
     private bool _copying;
 
     public ResultWindow(IOcrService ocr, ResultViewModel viewModel, Int32Rect selectionGlobal, Int32Rect workArea,
-        GlassBackdrop? backdrop = null)
+        CapturedRegion? capture = null)
     {
         InitializeComponent();
 
@@ -44,20 +42,11 @@ public partial class ResultWindow : Window
 
         _vm.PropertyChanged += OnViewModelPropertyChanged;
 
-        SourceInitialized += OnSourceInitialized;
+        RootGrid.UseDesktop(this, "GlassTintBrush", capture);
+        SourceInitialized += (_, _) => ApplyPlacement();
         Loaded += OnLoaded;
-        SizeChanged += (_, _) =>
-        {
-            ApplyPlacement();
-            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-        };
-        DpiChanged += (_, _) =>
-        {
-            ApplyPlacement();
-            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-        };
-        GlassPalette.ThemeApplied += OnThemeApplied;
-        Closed += (_, _) => GlassPalette.ThemeApplied -= OnThemeApplied;
+        SizeChanged += (_, _) => ApplyPlacement();
+        DpiChanged += (_, _) => ApplyPlacement();
     }
 
     public event EventHandler? CopyRequested;
@@ -73,34 +62,6 @@ public partial class ResultWindow : Window
         if (e.PropertyName == nameof(ResultViewModel.State) && _vm.HasText)
         {
             Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusEditorToEnd);
-        }
-    }
-
-    private void OnSourceInitialized(object? sender, EventArgs e)
-    {
-        if (!WindowBlur.TryEnable(this))
-        {
-            // No live blur available: use an opaque glass tint instead.
-            WindowTint.SetResourceReference(Border.BackgroundProperty, "GlassFallbackBrush");
-        }
-
-        ApplyPlacement();
-        WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-    }
-
-    private void OnThemeApplied(object? sender, EventArgs e)
-    {
-        if (!Dispatcher.CheckAccess())
-        {
-            _ = Dispatcher.BeginInvoke(() => OnThemeApplied(sender, e));
-            return;
-        }
-
-        WindowBlur.EnsureTransparentSurface(this);
-        if (new WindowInteropHelper(this).Handle != IntPtr.Zero)
-        {
-            WindowBlur.TryEnable(this);
-            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         }
     }
 
@@ -132,7 +93,6 @@ public partial class ResultWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyPlacement();
-        WindowBlur.ApplyRoundedRegion(this, CornerRadius);
         FocusEditorToEnd();
     }
 
@@ -172,30 +132,14 @@ public partial class ResultWindow : Window
 
         NativeMethods.SetWindowPos(handle, NativeMethods.HWND_TOPMOST,
             placement.X, placement.Y,
-            0, 0, NativeMethods.SWP_NOSIZE | NativeMethods.SWP_SHOWWINDOW);
+            0, 0, NativeMethods.SWP_NOSIZE);
     }
 
     private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState != MouseButtonState.Pressed)
+        if (e.ButtonState == MouseButtonState.Pressed)
         {
-            return;
-        }
-
-        var beforeLeft = Left;
-        var beforeTop = Top;
-        try
-        {
-            DragMove();
-        }
-        catch (InvalidOperationException)
-        {
-            // The button was released before the drag started.
-        }
-
-        if (Math.Abs(Left - beforeLeft) > 0.5 || Math.Abs(Top - beforeTop) > 0.5)
-        {
-            _userMoved = true;
+            e.Handled = SmoothWindowDrag.Start(this, RootGrid, e, () => _userMoved = true);
         }
     }
 

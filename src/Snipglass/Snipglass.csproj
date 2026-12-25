@@ -14,7 +14,7 @@
     <ApplicationIcon>Resources\snipglass.ico</ApplicationIcon>
     <NeutralResourcesLanguage>en</NeutralResourcesLanguage>
     <SatelliteResourceLanguages>en;ru;de;es;fr;pt;zh-Hans;ja;ko</SatelliteResourceLanguages>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Snipglass</Product>
     <Authors>mole88</Authors>
     <Company>mole88</Company>
@@ -31,6 +31,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="Shaders\Glass.ps" />
     <InternalsVisibleTo Include="Snipglass.Tests" />
   </ItemGroup>
 

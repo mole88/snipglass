@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Snipglass.Interop;
 using Snipglass.Models;
 using Snipglass.Resources;
 using Snipglass.Services;
@@ -134,7 +135,7 @@ public class UiSmokeTests
             hotkeys.Dispose();
 
             var resultVm = new ResultViewModel { State = ResultState.Loading, Text = "Hello\r\nWorld", MergeLines = true };
-            var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(100, 100, 300, 150), work, backdrop);
+            var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(100, 100, 300, 150), work);
             var resultContent = Assert.IsAssignableFrom<FrameworkElement>(resultWindow.Content);
             foreach (var state in new[] { ResultState.Loading, ResultState.NotFound, ResultState.Error, ResultState.Text })
             {
@@ -205,6 +206,157 @@ public class UiSmokeTests
     }
 
     [Fact]
+    public void Moving_a_glass_window_updates_reflections_synchronously_without_rebuilding_the_tint()
+    {
+        RunOnSta(() =>
+        {
+            GlassPalette.Apply(false);
+            var glass = new GlassSurface { CornerRadius = 24 };
+            var window = new Window
+            {
+                Content = glass, WindowStyle = WindowStyle.None, AllowsTransparency = true,
+                ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false,
+                Width = 320, Height = 120, Left = -10000, Top = -10000
+            };
+            var backdrop = new GlassBackdrop(SolidBitmap(192, 108), new Int32Rect(-11000, -11000, 3000, 3000));
+            glass.Backdrop = backdrop;
+            try
+            {
+                window.Show();
+                window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+                var edge = Assert.Single(glass.Children.OfType<GlassEdge>());
+                var mask = glass.Tint.OpacityMask;
+                var before = RenderEdge(edge);
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                Assert.True(NativeMethods.GetWindowRect(hwnd, out var bounds));
+                Assert.True(NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, bounds.Left + 210, bounds.Top + 85, 0, 0,
+                    NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE));
+
+                // No dispatcher pump or delay between WM_MOVE and sampling the new lighting.
+                Assert.False(before.SequenceEqual(RenderEdge(edge)));
+                Assert.Same(mask, glass.Tint.OpacityMask);
+                Assert.Same(backdrop, glass.Backdrop);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        static byte[] RenderEdge(GlassEdge edge)
+        {
+            var bitmap = new RenderTargetBitmap(320, 120, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(edge);
+            var pixels = new byte[320 * 120 * 4];
+            bitmap.CopyPixels(pixels, 320 * 4, 0);
+            return pixels;
+        }
+    }
+
+    [Fact]
+    public void Live_patch_updates_both_textures_at_the_original_screen_position()
+    {
+        RunOnSta(() =>
+        {
+            var detail = new WriteableBitmap(16, 8, 96, 96, PixelFormats.Bgra32, null);
+            var frost = new WriteableBitmap(8, 4, 96, 96, PixelFormats.Bgra32, null);
+            var patch = new GlassPatch(12, 12);
+            Array.Fill(patch.Pixels, 0x00FF0000);
+            Assert.True(patch.Prepare(false));
+            Assert.False(patch.Prepare(false));
+            Assert.True(patch.Prepare(true));
+            patch.Upload(detail, frost, 12, 6);
+
+            var pixel = new byte[4];
+            foreach (var (texture, x, y) in new[] { (detail, 4, 2), (frost, 2, 1) })
+            {
+                texture.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+                Assert.Equal(new byte[] { 0, 0, 255, 255 }, pixel);
+                texture.CopyPixels(new Int32Rect(x - 1, y, 1, 1), pixel, 4, 0);
+                Assert.Equal(0, pixel[3]);
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData(-3100, -400)]
+    [InlineData(-110, 30)]
+    [InlineData(1760, 960)]
+    public void Capture_patch_stays_aligned_on_a_virtual_desktop(int left, int top)
+    {
+        var desktop = new Int32Rect(-2560, -225, 4480, 1440);
+        var area = DesktopGlass.CaptureArea(new Rect(left, top, 550, 688), desktop);
+        Assert.InRange(area.X, desktop.X, desktop.X + desktop.Width - area.Width);
+        Assert.InRange(area.Y, desktop.Y, desktop.Y + desktop.Height - area.Height);
+        Assert.Equal(0, (area.X - desktop.X) % 6);
+        Assert.Equal(0, (area.Y - desktop.Y) % 6);
+        Assert.Equal(0, area.Width % 6);
+        Assert.Equal(0, area.Height % 6);
+    }
+
+    [Fact]
+    public void Lens_bends_a_stripe_near_the_edge_and_tracks_screen_position()
+    {
+        RunOnSta(() =>
+        {
+            const int width = 240, height = 100;
+            var pixels = new int[width * height];
+            for (var y = 0; y < height; y++)
+            {
+                Array.Fill(pixels, 0xFFFF00, y * width + 13, 18);
+            }
+
+            var image = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, width * 4);
+            var bounds = new Int32Rect(-240, 100, width, height);
+            var lens = new GlassRefraction();
+            lens.SetSource(new GlassBackdrop(image, image, bounds));
+            lens.SetShape(new Size(140, height), 26);
+            var panel = new Rectangle { Fill = Brushes.White, Effect = lens };
+            panel.Measure(new Size(140, height));
+            panel.Arrange(new Rect(0, 0, 140, height));
+
+            byte RedAt(int offset, int x)
+            {
+                lens.SetScreen(new Rect(bounds.X + offset, bounds.Y, 140, height), bounds);
+                var frame = new RenderTargetBitmap(140, height, 96, 96, PixelFormats.Pbgra32);
+                frame.Render(panel);
+                var pixel = new byte[4];
+                frame.CopyPixels(new Int32Rect(x, 50, 1, 1), pixel, 4, 0);
+                return pixel[2];
+            }
+
+            // x=3 is black in the source. Refraction brings the yellow stripe
+            // into this pixel, but the centre remains undistorted.
+            Assert.True(RedAt(0, 3) > 200);
+            Assert.True(RedAt(0, 70) < 10);
+            Assert.True(RedAt(60, 3) < 10);
+        });
+    }
+
+    [Fact]
+    public void Glass_clip_tracks_the_current_layout_when_the_result_grows_and_shrinks()
+    {
+        RunOnSta(() =>
+        {
+            var glass = new GlassSurface { CornerRadius = 26 };
+            var root = new Grid { Children = { glass } };
+            glass.Backdrop = new GlassBackdrop(SolidBitmap(420, 400), new Int32Rect(0, 0, 420, 400));
+            foreach (var height in new[] { 108, 208, 142 })
+            {
+                var size = new Size(420, height);
+                root.Measure(size);
+                root.Arrange(new Rect(size));
+                root.UpdateLayout();
+                var clip = Assert.IsType<RectangleGeometry>(glass.Clip);
+                Assert.Equal(new Rect(size), clip.Rect);
+                Assert.True(clip.FillContains(new Point(210, height - 2)));
+                Assert.False(clip.FillContains(new Point(2, height - 2)));
+                Assert.False(clip.FillContains(new Point(210, height + 1)));
+            }
+        });
+    }
+
+    [Fact]
     public void Transparency_changes_tint_brushes_live()
     {
         RunOnSta(() =>
@@ -213,7 +365,7 @@ public class UiSmokeTests
             var ocr = new StubOcrService();
             var resultVm = new ResultViewModel { State = ResultState.Text, Text = "Hello" };
             var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(0, 0, 200, 100), new Int32Rect(0, 0, 1920, 1040));
-            var windowTint = Assert.IsType<Border>(resultWindow.FindName("WindowTint"));
+            var windowTint = Assert.IsType<GlassSurface>(resultWindow.Content).Tint;
             try
             {
                 foreach (var dark in new[] { false, true })
@@ -353,7 +505,6 @@ public class UiSmokeTests
                 GlassPalette.Apply(false);
                 var ocr = new StubOcrService();
                 var work = new Int32Rect(0, 0, 1920, 1040);
-                var backdrop = new GlassBackdrop(SolidBitmap(192, 108), new Int32Rect(0, 0, 1920, 1080));
 
                 var settingsVm = new SettingsViewModel(new SettingsService(), ocr, new AutostartService());
                 var hotkeys = new HotkeyService();
@@ -367,7 +518,7 @@ public class UiSmokeTests
                 hotkeys.Dispose();
 
                 var resultVm = new ResultViewModel { State = ResultState.Text, Text = "Sample text" };
-                var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(100, 100, 300, 150), work, backdrop);
+                var resultWindow = new ResultWindow(ocr, resultVm, new Int32Rect(100, 100, 300, 150), work);
                 var resultContent = Assert.IsAssignableFrom<FrameworkElement>(resultWindow.Content);
                 resultContent.Measure(new Size(resultWindow.Width, 800));
                 Assert.InRange(resultContent.DesiredSize.Width, 150, resultWindow.Width + 1);

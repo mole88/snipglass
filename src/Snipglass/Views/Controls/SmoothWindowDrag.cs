@@ -6,76 +6,64 @@ using Snipglass.Interop;
 
 namespace Snipglass.Views.Controls;
 
-/// <summary>
-/// Moves a window with the mouse, at most once per rendered frame.
-/// </summary>
-/// <remarks>
-/// <see cref="Window.DragMove"/> lets the system move the window on every mouse message, while WPF
-/// repaints the window contents later. A glass backdrop that follows the screen then lags one frame
-/// behind and visibly jitters. Moving from <see cref="CompositionTarget.Rendering"/> keeps the move and
-/// the matching repaint in the same frame.
-/// </remarks>
-internal sealed class SmoothWindowDrag
+/// <summary>Commit the HWND position and the corresponding glass lighting in the same WPF frame.</summary>
+internal sealed class SmoothWindowDrag(Window window, UIElement handle, Action? onFirstMove)
 {
-    private readonly Window _window;
-    private readonly UIElement _handle;
-    private readonly IntPtr _hwnd;
+    private readonly IntPtr _hwnd = new WindowInteropHelper(window).Handle;
     private NativeMethods.POINT _cursorStart;
     private NativeMethods.POINT _lastCursor;
     private NativeMethods.RECT _windowStart;
-    private bool _active;
+    private bool _framePending;
 
-    private SmoothWindowDrag(Window window, UIElement handle)
+    public static bool Start(Window window, UIElement handle, MouseButtonEventArgs e, Action? onFirstMove = null) =>
+        new SmoothWindowDrag(window, handle, onFirstMove).Begin(e);
+
+    private bool Begin(MouseButtonEventArgs e)
     {
-        _window = window;
-        _handle = handle;
-        _hwnd = new WindowInteropHelper(window).Handle;
-    }
-
-    public event EventHandler? Moved;
-
-    public static SmoothWindowDrag? Start(Window window, UIElement handle, EventHandler? moved = null)
-    {
-        var drag = new SmoothWindowDrag(window, handle);
-        if (moved is not null)
+        if (_hwnd == IntPtr.Zero || !NativeMethods.GetWindowRect(_hwnd, out _windowStart))
         {
-            drag.Moved += moved;
+            return false;
         }
 
-        return drag.Begin() ? drag : null;
-    }
-
-    private bool Begin()
-    {
-        if (_hwnd == IntPtr.Zero ||
-            !NativeMethods.GetCursorPos(out _cursorStart) ||
-            !NativeMethods.GetWindowRect(_hwnd, out _windowStart) ||
-            !_handle.CaptureMouse())
+        // The system cursor can already be at the end of a quick drag when the
+        // dispatcher handles the press. Anchor to the actual mouse-down event.
+        var start = handle.PointToScreen(e.GetPosition(handle));
+        _cursorStart = new NativeMethods.POINT { X = (int)Math.Round(start.X), Y = (int)Math.Round(start.Y) };
+        if (!handle.CaptureMouse())
         {
             return false;
         }
 
         _lastCursor = _cursorStart;
-        _active = true;
-        _handle.MouseLeftButtonUp += OnMouseUp;
-        _handle.LostMouseCapture += OnLostCapture;
-        CompositionTarget.Rendering += OnRendering;
+        handle.MouseMove += OnMouseMove;
+        handle.MouseLeftButtonUp += OnMouseUp;
+        handle.LostMouseCapture += OnLostCapture;
+        window.Closed += OnClosed;
         return true;
+    }
+
+    private void OnMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            End();
+        }
+        else if (!_framePending)
+        {
+            _framePending = true;
+            CompositionTarget.Rendering += OnRendering;
+        }
     }
 
     private void OnRendering(object? sender, EventArgs e)
     {
-        if (!_active)
-        {
-            return;
-        }
+        CompositionTarget.Rendering -= OnRendering;
+        _framePending = false;
+        MoveToCursor();
+    }
 
-        if (Mouse.LeftButton != MouseButtonState.Pressed)
-        {
-            End();
-            return;
-        }
-
+    private void MoveToCursor()
+    {
         if (!NativeMethods.GetCursorPos(out var cursor) ||
             (cursor.X == _lastCursor.X && cursor.Y == _lastCursor.Y))
         {
@@ -83,33 +71,36 @@ internal sealed class SmoothWindowDrag
         }
 
         _lastCursor = cursor;
+        // A monitor crossing can trigger synchronous DPI/placement callbacks inside SetWindowPos.
+        onFirstMove?.Invoke();
+        onFirstMove = null;
         var x = _windowStart.Left + cursor.X - _cursorStart.X;
         var y = _windowStart.Top + cursor.Y - _cursorStart.Y;
         NativeMethods.SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0,
             NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
-
-        // WM_MOVE has already been handled synchronously, so the window knows its new position here.
-        Moved?.Invoke(_window, EventArgs.Empty);
     }
 
-    private void OnMouseUp(object sender, MouseButtonEventArgs e) => End();
+    private void OnMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        // A short drag can end before the next Rendering callback.
+        MoveToCursor();
+        End();
+    }
 
     private void OnLostCapture(object sender, MouseEventArgs e) => End();
 
+    private void OnClosed(object? sender, EventArgs e) => End();
+
     private void End()
     {
-        if (!_active)
-        {
-            return;
-        }
-
-        _active = false;
         CompositionTarget.Rendering -= OnRendering;
-        _handle.MouseLeftButtonUp -= OnMouseUp;
-        _handle.LostMouseCapture -= OnLostCapture;
-        if (_handle.IsMouseCaptured)
+        handle.MouseMove -= OnMouseMove;
+        handle.MouseLeftButtonUp -= OnMouseUp;
+        handle.LostMouseCapture -= OnLostCapture;
+        window.Closed -= OnClosed;
+        if (handle.IsMouseCaptured)
         {
-            _handle.ReleaseMouseCapture();
+            handle.ReleaseMouseCapture();
         }
     }
 }

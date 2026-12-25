@@ -18,16 +18,11 @@
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
   </Window.Resources>
 
-  <Grid x:Name="RootGrid" MouseLeftButtonDown="OnRootMouseLeftButtonDown">
-    <!-- Glass window: live blur comes from the system, these layers add tint, sheen and rim. -->
-    <Border x:Name="WindowTint" CornerRadius="16" Background="{DynamicResource GlassWindowTintBrush}" />
-    <Border CornerRadius="16" Background="{DynamicResource GlassSheenBrush}" IsHitTestVisible="False" />
-    <Border CornerRadius="16"
-            BorderThickness="1"
-            BorderBrush="{DynamicResource GlassRimBrush}"
-            IsHitTestVisible="False" />
-
+  <controls:GlassSurface x:Name="RootGrid" CornerRadius="28" MouseLeftButtonDown="OnRootMouseLeftButtonDown">
     <StackPanel Margin="16,12,16,16">
+      <StackPanel.CacheMode>
+        <BitmapCache SnapsToDevicePixels="True" />
+      </StackPanel.CacheMode>
       <Grid Height="32" Margin="4,0,0,10">
         <TextBlock Text="{x:Static res:Strings.Settings_Title}"
                    FontSize="15"
@@ -244,5 +239,5 @@
         </StackPanel>
       </Border>
     </StackPanel>
-  </Grid>
+  </controls:GlassSurface>
 </Window>

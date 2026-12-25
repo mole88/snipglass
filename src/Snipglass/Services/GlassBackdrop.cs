@@ -5,19 +5,17 @@ using System.Windows.Media.Imaging;
 namespace Snipglass.Services;
 
 /// <summary>
-/// A still image of what lies behind a glass surface, in physical screen coordinates.
-/// The blurred version is computed once on the CPU, so moving a glass window only
-/// changes which part of a small image is shown (no per-frame blur).
+/// Sharp and frosted textures with the same physical screen coordinates.
 /// </summary>
 public sealed class GlassBackdrop
 {
     public const int DefaultMaxWidth = 960;
 
     // The blurred image is this many times smaller than the screen; bilinear upscaling adds extra softness.
-    private const int BlurDownscale = 6;
-    private const int BlurRadius = 3;
+    internal const int BlurDownscale = 6;
+    private const int BlurRadius = 1;
     private const int BlurPasses = 3;
-    private const double Saturation = 1.35;
+    private const double Saturation = 1.19;
 
     private BitmapSource? _blurred;
 
@@ -26,6 +24,9 @@ public sealed class GlassBackdrop
         Image = image;
         ScreenBounds = screenBounds;
     }
+
+    internal GlassBackdrop(BitmapSource image, BitmapSource blurred, Int32Rect screenBounds)
+        : this(image, screenBounds) => _blurred = blurred;
 
     public BitmapSource Image { get; }
 
@@ -81,39 +82,18 @@ public sealed class GlassBackdrop
         return backdrop;
     }
 
-    /// <summary>
-    /// Captures the monitor under <paramref name="area"/> right now. Returns null if capture fails.
-    /// </summary>
-    public static GlassBackdrop? TryCapture(Int32Rect area)
-    {
-        try
-        {
-            using var capture = new ScreenCaptureService();
-            var monitors = capture.GetMonitors();
-            if (monitors.Count == 0)
-            {
-                return null;
-            }
-
-            var cx = area.X + area.Width / 2;
-            var cy = area.Y + area.Height / 2;
-            var monitor = monitors.FirstOrDefault(m => m.Contains(cx, cy)) ?? monitors[0];
-            return FromSnapshot(capture.CaptureMonitor(monitor), monitor.Bounds);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Glass backdrop capture failed", ex);
-            return null;
-        }
-    }
-
     private static BitmapSource CreateBlurred(BitmapSource image, Int32Rect screenBounds)
     {
         var targetWidth = Math.Max(48, screenBounds.Width / BlurDownscale);
         var scale = Math.Min(1.0, targetWidth / (double)Math.Max(1, image.PixelWidth));
         var (pixels, width, height) = ReadScaled(image, scale);
 
-        var buffer = new byte[pixels.Length];
+        Blur(pixels, new byte[pixels.Length], width, height);
+        return Create(pixels, width, height);
+    }
+
+    internal static void Blur(byte[] pixels, byte[] buffer, int width, int height)
+    {
         for (var pass = 0; pass < BlurPasses; pass++)
         {
             BoxBlurHorizontal(pixels, buffer, width, height, BlurRadius);
@@ -121,7 +101,6 @@ public sealed class GlassBackdrop
         }
 
         Saturate(pixels, Saturation);
-        return Create(pixels, width, height);
     }
 
     private static (byte[] Pixels, int Width, int Height) ReadScaled(BitmapSource source, double scale)

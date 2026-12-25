@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using Snipglass.Models;
 using Snipglass.Resources;
@@ -13,8 +12,6 @@ namespace Snipglass.Views;
 
 public partial class SettingsWindow : Window
 {
-    private const double CornerRadius = 16;
-
     private readonly SettingsViewModel _vm;
     private readonly HotkeyService _hotkeys;
     private readonly ThemeService _theme;
@@ -42,59 +39,20 @@ public partial class SettingsWindow : Window
         PopulateUiLanguages();
         UiLanguagePicker.SelectionChanged += OnUiLanguagePicked;
 
-        SourceInitialized += OnSourceInitialized;
-        Loaded += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-        SizeChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-        DpiChanged += (_, _) => WindowBlur.ApplyRoundedRegion(this, CornerRadius);
+        RootGrid.UseDesktop(this, "GlassWindowTintBrush");
         Activated += (_, _) => RefreshLanguages();
         KeyDown += OnWindowKeyDown;
-        _theme.Applied += OnThemeApplied;
-        Closed += (_, _) =>
-        {
-            _theme.Applied -= OnThemeApplied;
-            _vm.FlushPendingSave();
-        };
+        Closed += (_, _) => _vm.FlushPendingSave();
     }
 
     public event EventHandler<Hotkey>? HotkeyRegistered;
     public event EventHandler? UiLanguageChanged;
 
-    private void OnThemeApplied(object? sender, EventArgs e)
-    {
-        // Keep the layered surface transparent and DWM blur active across theme switches.
-        WindowBlur.EnsureTransparentSurface(this);
-        if (new System.Windows.Interop.WindowInteropHelper(this).Handle != IntPtr.Zero)
-        {
-            WindowBlur.TryEnable(this);
-            WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-        }
-    }
-
-    private void OnSourceInitialized(object? sender, EventArgs e)
-    {
-        if (!WindowBlur.TryEnable(this))
-        {
-            // No live blur available: use an opaque glass tint instead.
-            WindowTint.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "GlassFallbackBrush");
-        }
-
-        WindowBlur.ApplyRoundedRegion(this, CornerRadius);
-    }
-
     private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState != MouseButtonState.Pressed)
+        if (e.ButtonState == MouseButtonState.Pressed)
         {
-            return;
-        }
-
-        try
-        {
-            DragMove();
-        }
-        catch (InvalidOperationException)
-        {
-            // The button was released before the drag started.
+            e.Handled = SmoothWindowDrag.Start(this, RootGrid, e);
         }
     }
 

@@ -22,8 +22,6 @@ public static class GlassPalette
     /// <summary>0 = nearly opaque frosted glass, 1 = crystal-clear liquid glass.</summary>
     public static double Transparency { get; private set; } = DefaultTransparency;
 
-    public static event EventHandler? ThemeApplied;
-
     public static void SetTransparency(double transparency)
     {
         Transparency = Math.Clamp(double.IsFinite(transparency) ? transparency : DefaultTransparency, 0, 1);
@@ -31,14 +29,14 @@ public static class GlassPalette
     }
 
     // Alpha (0..1) of the glass tints for the given theme and transparency.
-    // Light glass keeps a brighter frost floor so dark ink stays legible even over dark wallpapers;
-    // dark glass can go clearer because white text + soft dark halo retains contrast (like iOS Liquid Glass).
     public static (double Surface, double Window, double Card) TintAlphas(bool dark, double transparency)
     {
         var t = Math.Clamp(transparency, 0, 1);
+        // Let the wallpaper colour through sooner, keeping a contrast floor at full transparency.
+        var clear = t * (1.45 - 0.45 * t);
         return dark
-            ? (0.92 - 0.72 * t, 0.92 - 0.72 * t, 0.12 - 0.06 * t)
-            : (0.94 - 0.62 * t, 0.94 - 0.62 * t, 0.64 - 0.44 * t);
+            ? (0.94 - 0.63 * clear, 0.94 - 0.65 * clear, 0.10 - 0.05 * t)
+            : (0.95 - 0.61 * clear, 0.95 - 0.66 * clear, 0.46 - 0.35 * t);
     }
 
     public static void Apply(bool dark)
@@ -56,9 +54,11 @@ public static class GlassPalette
 
         r["GlassFallbackBrush"] = Solid(dark ? "#F51C1C1E" : "#F7F7F7F9");
         r["GlassRimBrush"] = dark
-            ? Diagonal("#73FFFFFF", "#24FFFFFF", "#12FFFFFF", "#40FFFFFF")
-            : Diagonal("#F5FFFFFF", "#78FFFFFF", "#33FFFFFF", "#99FFFFFF");
-        r["GlassCardRimBrush"] = Vertical(dark ? "#30FFFFFF" : "#D9FFFFFF", dark ? "#12FFFFFF" : "#55FFFFFF", 1);
+            ? Diagonal("#96FFFFFF", "#30FFFFFF", "#1AFFFFFF", "#73FFFFFF")
+            : Diagonal("#F5FFFFFF", "#70FFFFFF", "#36FFFFFF", "#C0FFFFFF");
+        r["GlassCardRimBrush"] = dark
+            ? Diagonal("#54FFFFFF", "#18FFFFFF", "#0AFFFFFF", "#30FFFFFF")
+            : Diagonal("#E0FFFFFF", "#50FFFFFF", "#26FFFFFF", "#99FFFFFF");
         r["GlassTextPrimaryBrush"] = Solid(dark ? "#FFFFFFFF" : "#FF111114");
         r["GlassTextSecondaryBrush"] = Solid(dark ? "#D6FFFFFF" : "#BD1C1C1E");
         r["GlassAccentBrush"] = Solid(dark ? "#FF0A84FF" : "#FF007AFF");
@@ -83,8 +83,6 @@ public static class GlassPalette
             : new DropShadowEffect { Color = Colors.White, BlurRadius = 5, ShadowDepth = 0, Direction = 270, Opacity = 0.85 };
         textHalo.Freeze();
         r["GlassTextShadowEffect"] = textHalo;
-
-        ThemeApplied?.Invoke(null, EventArgs.Empty);
     }
 
     private static void UpdateTints()
@@ -96,7 +94,7 @@ public static class GlassPalette
 
         // Resource dictionaries freeze brushes, so swap in new ones; only the tint and sheen keys change.
         var (surface, window, card) = TintAlphas(_dark, Transparency);
-        var sheenTopAlpha = _dark ? 0.14 - 0.04 * Transparency : 0.30 - 0.14 * Transparency;
+        var sheenTopAlpha = _dark ? 0.095 - 0.05 * Transparency : 0.22 - 0.12 * Transparency;
 
         var r = app.Resources;
         r["GlassTintBrush"] = Tint(_dark ? Color.FromRgb(0x18, 0x18, 0x1B) : Color.FromRgb(0xFA, 0xFA, 0xFC), surface);

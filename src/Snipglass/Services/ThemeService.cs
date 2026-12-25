@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Win32;
 using Snipglass.Models;
 using Wpf.Ui.Appearance;
@@ -30,8 +32,7 @@ public sealed class ThemeService : IDisposable
         };
 
         // WPF-UI's ApplicationThemeManager.Apply calls WindowBackdrop.RemoveBackdrop(Application.MainWindow),
-        // which disables SetWindowCompositionAttribute blur AND sets CompositionTarget.BackgroundColor to
-        // opaque white (#FFFFFFFF). Detach MainWindow during Apply so WPF-UI updates app-level resources
+        // which sets CompositionTarget.BackgroundColor to opaque white. Detach MainWindow so WPF-UI updates resources
         // (ContextMenu, ToolTip, ProgressRing) without corrupting any glass window's HWND surface.
         var app = Application.Current;
         var previousMain = app?.MainWindow;
@@ -56,18 +57,29 @@ public sealed class ThemeService : IDisposable
         {
             foreach (Window window in app.Windows)
             {
-                WindowBlur.EnsureTransparentSurface(window);
+                EnsureTransparentSurface(window);
             }
         }
 
         GlassPalette.Apply(theme == ApplicationTheme.Dark);
-        Applied?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Raised after a theme has been applied.</summary>
-    public event EventHandler? Applied;
-
     public bool IsDark => ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+
+    internal static void EnsureTransparentSurface(Window window)
+    {
+        if (!window.AllowsTransparency)
+        {
+            return;
+        }
+
+        window.Background = Brushes.Transparent;
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero && HwndSource.FromHwnd(handle)?.CompositionTarget is { } target)
+        {
+            target.BackgroundColor = Colors.Transparent;
+        }
+    }
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
